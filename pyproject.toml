@@ -1,7 +1,7 @@
 [project]
 name = "gitmentor"
 version = "0.1.0"
-description = "Add your description here"
+description = "Terminal-first open-source Git intelligence platform"
 readme = "README.md"
 authors = [
     { name = "houssam salek", email = "houssamsalek0707@gmail.com" }
@@ -9,11 +9,15 @@ authors = [
 requires-python = ">=3.14"
 dependencies = [
     "gitpython>=3.1.57",
+    "typer>=0.27.0",
+    "rich>=13.0.0",
 ]
 
 [project.scripts]
-gitmentor = "gitmentor:main"
+gitmentor = "gitmentor.main:app"
+gm = "gitmentor.main:app"
 
 [build-system]
 requires = ["uv_build>=0.12.0,<0.13.0"]
 build-backend = "uv_build"
+

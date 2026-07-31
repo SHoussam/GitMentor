@@ -1,5 +1,141 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
+  <component name="AutoImportSettings">
+    <option name="autoReloadType" value="ALL" />
+  </component>
+  <component name="ChangeListManager">
+    <list default="true" id="8ff1b2c0-d1ae-488a-86fc-f10a9f6ef9d4" name="Changes" comment="">
+      <change afterPath="$PROJECT_DIR$/src/gitmentor/Analyzer.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/gitmentor/cli.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/pyproject.toml" beforeDir="false" afterPath="$PROJECT_DIR$/pyproject.toml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/gitmentor/__init__.py" beforeDir="false" afterPath="$PROJECT_DIR$/src/gitmentor/__init__.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/uv.lock" beforeDir="false" afterPath="$PROJECT_DIR$/uv.lock" afterDir="false" />
+    </list>
+    <option name="SHOW_DIALOG" value="false" />
+    <option name="HIGHLIGHT_CONFLICTS" value="true" />
+    <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
+    <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="FileTemplateManagerImpl">
+    <option name="RECENT_TEMPLATES">
+      <list>
+        <option value="Python Script" />
+      </list>
+    </option>
+  </component>
+  <component name="Git.Settings">
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
+  </component>
+  <component name="NextEditCompletionFeaturesState">
+    <decayedCancelled>
+      <entry key="MS100" value="1.0" />
+      <entry key="MS500" value="1.0" />
+      <entry key="S2" value="1.0" />
+      <entry key="S5" value="1.0" />
+      <entry key="S10" value="1.0" />
+      <entry key="S30" value="1.0" />
+      <entry key="S60" value="1.0" />
+      <entry key="M2" value="1.0" />
+      <entry key="M5" value="1.000000002360143" />
+      <entry key="M10" value="1.0001895105892407" />
+      <entry key="M15" value="1.0106506664923849" />
+      <entry key="M30" value="1.8234041589802965" />
+      <entry key="H1" value="9.258646318880974" />
+      <entry key="H2" value="27.899915813439836" />
+      <entry key="H4" value="49.8411652450061" />
+      <entry key="D1" value="81.51050233247372" />
+      <entry key="W1" value="88.73399480799281" />
+    </decayedCancelled>
+    <decayedSelected>
+      <entry key="MS100" value="0.0" />
+      <entry key="MS500" value="0.0" />
+      <entry key="S2" value="0.0" />
+      <entry key="S5" value="0.0" />
+      <entry key="S10" value="1.3056058461617005E-289" />
+      <entry key="S30" value="5.073068136277077E-97" />
+      <entry key="S60" value="7.122547487934157E-49" />
+      <entry key="M2" value="8.440494897935629E-25" />
+      <entry key="M5" value="2.4158952660980974E-10" />
+      <entry key="M10" value="1.9131328738112134E-5" />
+      <entry key="M15" value="9.715815315498911E-4" />
+      <entry key="M30" value="0.06086978289665235" />
+      <entry key="H1" value="0.5332064696935105" />
+      <entry key="H2" value="1.6195597005195903" />
+      <entry key="H4" value="2.840068926067684" />
+      <entry key="D1" value="4.548979125006427" />
+      <entry key="W1" value="4.932897072874601" />
+    </decayedSelected>
+    <decayedShown>
+      <entry key="MS100" value="0.01104854345603981" />
+      <entry key="MS500" value="0.40612619817811774" />
+      <entry key="S2" value="0.7982983863566498" />
+      <entry key="S5" value="0.9138314502294006" />
+      <entry key="S10" value="0.9559453175937421" />
+      <entry key="S30" value="0.9850940216515074" />
+      <entry key="S60" value="0.992519028357395" />
+      <entry key="M2" value="0.9962524922716103" />
+      <entry key="M5" value="0.9984993108737495" />
+      <entry key="M10" value="0.9994578871580941" />
+      <entry key="M15" value="1.0111168843806455" />
+      <entry key="M30" value="1.8838569452922542" />
+      <entry key="H1" value="9.790986725170113" />
+      <entry key="H2" value="29.51828812195315" />
+      <entry key="H4" value="52.68021853389684" />
+      <entry key="D1" value="86.05921410151261" />
+      <entry key="W1" value="93.66685054624674" />
+    </decayedShown>
+  </component>
   <component name="ProjectId" id="3HGsd8zqLcde6gUlyIb4VZ0ckIj" />
-  <component name="PropertiesComponent">{}</component>
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "Python.Analyzer.executor": "Run",
+    "Python.__init__.executor": "Run",
+    "Python.cli.executor": "Run",
+    "git-widget-placeholder": "main",
+    "node.js.detected.package.jshint": "true",
+    "node.js.selected.package.jshint": "",
+    "node.js.selected.package.tslint": "(autodetect)"
+  }
+}]]></component>
+  <component name="RunManager">
+    <configuration name="__init__" type="PythonConfigurationType" factoryName="Python" temporary="true" nameIsGenerated="true">
+      <module name="gitmentor" />
+      <option name="ENV_FILES" value="" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <envs>
+        <env name="PYTHONUNBUFFERED" value="1" />
+      </envs>
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$/src/gitmentor" />
+      <option name="IS_MODULE_SDK" value="true" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="false" />
+      <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
+      <option name="RUN_TOOL" value="" />
+      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/src/gitmentor/__init__.py" />
+      <option name="PARAMETERS" value="" />
+      <option name="SHOW_COMMAND_LINE" value="false" />
+      <option name="EMULATE_TERMINAL" value="false" />
+      <option name="MODULE_MODE" value="false" />
+      <option name="REDIRECT_INPUT" value="false" />
+      <option name="INPUT_FILE" value="" />
+      <method v="2" />
+    </configuration>
+    <recent_temporary>
+      <list>
+        <item itemvalue="Python.__init__" />
+      </list>
+    </recent_temporary>
+  </component>
+  <component name="TaskManager">
+    <servers />
+  </component>
+  <component name="com.intellij.coverage.CoverageDataManagerImpl">
+    <SUITE FILE_PATH="coverage/GitMentor$cli.coverage" NAME="cli Coverage Results" MODIFIED="1785517123421" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/src/gitmentor" />
+    <SUITE FILE_PATH="coverage/GitMentor$Analyzer.coverage" NAME="Analyzer Coverage Results" MODIFIED="1785517115138" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/src/gitmentor" />
+    <SUITE FILE_PATH="coverage/GitMentor$__init__.coverage" NAME="__init__ Coverage Results" MODIFIED="1785517089721" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/src/gitmentor" />
+  </component>
 </project>
