@@ -4,26 +4,12 @@
     <option name="autoReloadType" value="ALL" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="8ff1b2c0-d1ae-488a-86fc-f10a9f6ef9d4" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/src/gitmentor/ai/__init__.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/gitmentor/ai/configurator.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/gitmentor/ai/handlers.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/gitmentor/ai/local.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/gitmentor/ai/prompt.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/gitmentor/git/gitr.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/gitmentor.iml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/gitmentor.iml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/vcs.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/vcs.xml" afterDir="false" />
+    <list default="true" id="8ff1b2c0-d1ae-488a-86fc-f10a9f6ef9d4" name="Changes" comment="workin on the prompt generation and the conection withe a local/clowd ai its not working ts ther">
+      <change afterPath="$PROJECT_DIR$/journal.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/pyproject.toml" beforeDir="false" afterPath="$PROJECT_DIR$/pyproject.toml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/gitmentor/__init__.py" beforeDir="false" afterPath="$PROJECT_DIR$/src/gitmentor/__init__.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/gitmentor/cli/commands.py" beforeDir="false" afterPath="$PROJECT_DIR$/src/gitmentor/cli/commands.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/gitmentor/cli/formatter.py" beforeDir="false" afterPath="$PROJECT_DIR$/src/gitmentor/cli/formatter.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/gitmentor/config/settings.py" beforeDir="false" afterPath="$PROJECT_DIR$/src/gitmentor/config/settings.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/gitmentor/git/analyzer.py" beforeDir="false" afterPath="$PROJECT_DIR$/src/gitmentor/git/analyzer.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/gitmentor/git/snapshot.py" beforeDir="false" afterPath="$PROJECT_DIR$/src/gitmentor/git/snapshot.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/tests/test_analyzer.py" beforeDir="false" afterPath="$PROJECT_DIR$/tests/test_analyzer.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/tests/test_cli.py" beforeDir="false" afterPath="$PROJECT_DIR$/tests/test_cli.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/uv.lock" beforeDir="false" afterPath="$PROJECT_DIR$/uv.lock" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/gitmentor/ai/configurator.py" beforeDir="false" afterPath="$PROJECT_DIR$/src/gitmentor/ai/configurator.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/gitmentor/ai/local.py" beforeDir="false" afterPath="$PROJECT_DIR$/src/gitmentor/ai/local.py" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -31,7 +17,7 @@
     <option name="LAST_RESOLUTION" value="IGNORE" />
   </component>
   <component name="EmbeddingIndexingInfo">
-    <option name="cachedIndexableFilesCount" value="23" />
+    <option name="cachedIndexableFilesCount" value="30" />
   </component>
   <component name="FileTemplateManagerImpl">
     <option name="RECENT_TEMPLATES">
@@ -49,61 +35,61 @@
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.3895799888827987" />
-      <entry key="MS500" value="2.620023926093072" />
-      <entry key="S2" value="4.491543976404685" />
-      <entry key="S5" value="5.3036324582027685" />
-      <entry key="S10" value="5.633959278488287" />
-      <entry key="S30" value="5.874070868195217" />
-      <entry key="S60" value="5.960890151018184" />
-      <entry key="M2" value="6.195956968028091" />
-      <entry key="M5" value="7.02658754881327" />
-      <entry key="M10" value="8.40284035782201" />
-      <entry key="M15" value="10.361844791611553" />
-      <entry key="M30" value="18.084555990263244" />
-      <entry key="H1" value="34.87539194352061" />
-      <entry key="H2" value="64.40217011669542" />
-      <entry key="H4" value="102.97653323594577" />
-      <entry key="D1" value="172.390708216437" />
-      <entry key="W1" value="190.6953305970728" />
+      <entry key="MS100" value="1.0036220835828737" />
+      <entry key="MS500" value="1.915582259319736" />
+      <entry key="S2" value="4.2148599604405" />
+      <entry key="S5" value="5.184505236956522" />
+      <entry key="S10" value="5.573060369099482" />
+      <entry key="S30" value="5.85318442033847" />
+      <entry key="S60" value="5.928357040169791" />
+      <entry key="M2" value="6.278080616353929" />
+      <entry key="M5" value="13.812820368490469" />
+      <entry key="M10" value="30.478597660040595" />
+      <entry key="M15" value="42.66873271406984" />
+      <entry key="M30" value="64.83644442135908" />
+      <entry key="H1" value="90.98430948666919" />
+      <entry key="H2" value="126.40682312097915" />
+      <entry key="H4" value="169.41441872458844" />
+      <entry key="D1" value="246.02938831077148" />
+      <entry key="W1" value="266.32897952302784" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
-      <entry key="MS500" value="5.356006295328823E-225" />
-      <entry key="S2" value="1.1082553104074055E-56" />
-      <entry key="S5" value="6.039901444498076E-23" />
-      <entry key="S10" value="1.0911918141888995E-11" />
-      <entry key="S30" value="3.515191601419746E-4" />
-      <entry key="S60" value="0.02650947599723684" />
-      <entry key="M2" value="0.23024673112127442" />
-      <entry key="M5" value="0.842478033177232" />
-      <entry key="M10" value="1.3094858427819638" />
-      <entry key="M15" value="1.5504876131825773" />
-      <entry key="M30" value="1.9753053249862396" />
-      <entry key="H1" value="2.523936923304329" />
-      <entry key="H2" value="3.5088164275465172" />
-      <entry key="H4" value="5.018235195347124" />
-      <entry key="D1" value="8.025801503489884" />
-      <entry key="W1" value="8.850243756257536" />
+      <entry key="MS500" value="0.0" />
+      <entry key="S2" value="1.086398251799225E-254" />
+      <entry key="S5" value="3.7806767538058125E-102" />
+      <entry key="S10" value="2.730052173209269E-51" />
+      <entry key="S30" value="2.214992624399319E-17" />
+      <entry key="S60" value="6.6544594738522456E-9" />
+      <entry key="M2" value="1.1535841856603181E-4" />
+      <entry key="M5" value="0.04031817950735176" />
+      <entry key="M10" value="0.28646526631172275" />
+      <entry key="M15" value="0.5629231083621019" />
+      <entry key="M30" value="1.1902128164924943" />
+      <entry key="H1" value="1.9591770785483884" />
+      <entry key="H2" value="3.091421653925725" />
+      <entry key="H4" value="4.710313472952329" />
+      <entry key="D1" value="7.941542800510254" />
+      <entry key="W1" value="8.836910201629586" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="1.3639981004946882" />
-      <entry key="MS500" value="2.577851763085563" />
-      <entry key="S2" value="4.472786217105316" />
-      <entry key="S5" value="5.295118965119613" />
-      <entry key="S10" value="5.629514446375179" />
-      <entry key="S30" value="5.872873413371241" />
-      <entry key="S60" value="5.985699742619949" />
-      <entry key="M2" value="6.421597264877523" />
-      <entry key="M5" value="7.861787190746076" />
-      <entry key="M10" value="9.705572594451764" />
-      <entry key="M15" value="11.906001362710631" />
-      <entry key="M30" value="20.054145428741496" />
-      <entry key="H1" value="37.394747251253726" />
-      <entry key="H2" value="67.9076385004722" />
-      <entry key="H4" value="107.99246333493409" />
-      <entry key="D1" value="180.415936910805" />
-      <entry key="W1" value="199.54548538055425" />
+      <entry key="MS100" value="0.9761803867218325" />
+      <entry key="MS500" value="1.9005386741465782" />
+      <entry key="S2" value="4.202472727896053" />
+      <entry key="S5" value="5.177904341744774" />
+      <entry key="S10" value="5.569419775094285" />
+      <entry key="S30" value="5.851888076329703" />
+      <entry key="S60" value="5.927697726550051" />
+      <entry key="M2" value="6.277823050608829" />
+      <entry key="M5" value="13.851987533228309" />
+      <entry key="M10" value="30.762283669265557" />
+      <entry key="M15" value="43.22803587470016" />
+      <entry key="M30" value="66.02219936611809" />
+      <entry key="H1" value="92.9393008676553" />
+      <entry key="H2" value="129.49494427946917" />
+      <entry key="H4" value="174.12238338035633" />
+      <entry key="D1" value="253.97033202279488" />
+      <entry key="W1" value="275.1657962365973" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -118,26 +104,26 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "Python tests.Python tests for tests.test_analyzer.test_get_repo.executor": "Run",
-    "Python.Analyzer.executor": "Run",
-    "Python.__init__.executor": "Run",
-    "Python.cli.executor": "Run",
-    "RunOnceActivity.MCP Project settings loaded": "true",
-    "RunOnceActivity.git.unshallow": "true",
-    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
-    "codeWithMe.voiceChat.enabledByDefault": "false",
-    "git-widget-placeholder": "main",
-    "node.js.detected.package.eslint": "true",
-    "node.js.detected.package.jshint": "true",
-    "node.js.selected.package.eslint": "(autodetect)",
-    "node.js.selected.package.jshint": "",
-    "node.js.selected.package.tslint": "(autodetect)",
-    "nodejs_package_manager_path": "npm",
-    "settings.editor.selected.configurable": "ml.llm.AcpAgentsConfigurable"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;Python tests.Python tests for tests.test_analyzer.test_get_repo.executor&quot;: &quot;Run&quot;,
+    &quot;Python.Analyzer.executor&quot;: &quot;Run&quot;,
+    &quot;Python.__init__.executor&quot;: &quot;Run&quot;,
+    &quot;Python.cli.executor&quot;: &quot;Run&quot;,
+    &quot;RunOnceActivity.MCP Project settings loaded&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
+    &quot;codeWithMe.voiceChat.enabledByDefault&quot;: &quot;false&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
+    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.jshint&quot;: &quot;true&quot;,
+    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
+    &quot;node.js.selected.package.jshint&quot;: &quot;&quot;,
+    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
+    &quot;settings.editor.selected.configurable&quot;: &quot;ml.llm.AcpAgentsConfigurable&quot;
   }
-}]]></component>
+}</component>
   <component name="RunManager" selected="Python tests.Python tests for tests.test_analyzer.test_get_repo">
     <configuration name="__init__" type="PythonConfigurationType" factoryName="Python" temporary="true" nameIsGenerated="true">
       <module name="gitmentor" />
@@ -205,12 +191,26 @@
       <updated>1785532503999</updated>
       <workItem from="1785532508172" duration="2673000" />
       <workItem from="1785536314479" duration="2000" />
-      <workItem from="1785597076998" duration="10323000" />
+      <workItem from="1785597076998" duration="10844000" />
+      <workItem from="1785612992802" duration="1856000" />
     </task>
+    <task id="LOCAL-00001" summary="workin on the prompt generation and the conection withe a local/clowd ai its not working but its ther">
+      <option name="closed" value="true" />
+      <created>1785609566768</created>
+      <option name="number" value="00001" />
+      <option name="presentableId" value="LOCAL-00001" />
+      <option name="project" value="LOCAL" />
+      <updated>1785609566768</updated>
+    </task>
+    <option name="localTasksCounter" value="2" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
     <option name="version" value="3" />
+  </component>
+  <component name="VcsManagerConfiguration">
+    <MESSAGE value="workin on the prompt generation and the conection withe a local/clowd ai its not working but its ther" />
+    <option name="LAST_COMMIT_MESSAGE" value="workin on the prompt generation and the conection withe a local/clowd ai its not working but its ther" />
   </component>
   <component name="com.intellij.coverage.CoverageDataManagerImpl">
     <SUITE FILE_PATH="coverage/GitMentor$cli.coverage" NAME="cli Coverage Results" MODIFIED="1785517123421" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/src/gitmentor" />

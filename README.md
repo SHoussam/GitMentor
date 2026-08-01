@@ -17,7 +17,7 @@
 
 ## What Is Git Mentor AI?
 
-**Git Mentor AI** (`gm`) is not another generic AI wrapper. It is a Git intelligence engine that reads your live repository state, retrieves relevant documentation, and uses a pluggable LLM backend to explain problems, simulate risky commands, and teach you Git — all without ever leaving your terminal.
+**Git Mentor AI** (`gitr`) is not another generic AI wrapper. It is a Git intelligence engine that reads your live repository state, retrieves relevant documentation, and uses a pluggable LLM backend to explain problems, simulate risky commands, and teach you Git — all without ever leaving your terminal.
 
 ```
 User / command / error
@@ -43,17 +43,18 @@ The LLM is replaceable. The repository analysis, context selection, and safety l
 
 | Feature | Status |
 | :--- | :--- |
-| `gm doctor` — Rich terminal repository health report | ✅ Phase 1 |
-| `gm snapshot` — Full structured JSON repository snapshot | ✅ Phase 1 |
+| `gitr doctor` — Rich terminal repository health report | ✅ Phase 1 |
+| `gitr snapshot` — Full structured JSON repository snapshot | ✅ Phase 1 |
 | Granular inspection commands (`objects`, `reflog`, `diffs`, `remote`, etc.) | ✅ Phase 1 |
-| LLM provider abstraction (Ollama, Gemini, OpenAI, Anthropic, OpenRouter) | 🔜 Phase 2 |
+| LLM provider abstraction (Ollama, Gemini, OpenAI, Anthropic, OpenRouter) | ✅ Phase 2 |
+| `gitr config` — Interactive provider configuration | ✅ Phase 2 |
+| `gitr run` / `gitr ask` — AI prompt payload generation | ✅ Phase 2 |
 | RAG pipeline (Pro Git book, Git docs, team playbooks) | 🔜 Phase 3 |
-| `gm explain <command>` — Step-by-step command explanations | 🔜 Phase 4 |
-| `gm why` — Context-aware error diagnosis | 🔜 Phase 4 |
-| `gm simulate <command>` — Risk preview before execution | 🔜 Phase 5 |
+| `gitr explain <command>` — Step-by-step command explanations | 🔜 Phase 4 |
+| `gitr why` — Context-aware error diagnosis | 🔜 Phase 4 |
+| `gitr simulate <command>` — Risk preview before execution | 🔜 Phase 5 |
 | Safety layer — Warns before destructive commands | 🔜 Phase 5 |
-| `gm ask` — Interactive terminal REPL | 🔜 Phase 6 |
-| `gm learn <topic>` — Guided Git lessons | 🔜 Phase 6 |
+| `gitr learn <topic>` — Guided Git lessons | 🔜 Phase 6 |
 
 ---
 
@@ -70,7 +71,7 @@ cd GitMentor
 
 ### Install as a global tool
 
-This makes `gm` and `gitmentor` available **in every directory** on your system:
+This makes `gitr` and `gitmentor` available **in every directory** on your system:
 
 ```bash
 uv tool install --editable .
@@ -79,7 +80,7 @@ uv tool install --editable .
 You should see:
 
 ```
-Installed 2 executables: gitmentor, gm
+Installed 2 executables: gitmentor, gitr
 ```
 
 ### Install in project-local mode only
@@ -89,43 +90,20 @@ If you only want the commands available inside this project's environment:
 ```bash
 uv pip install -e .
 # Then use:
-uv run gm doctor
+uv run gitr doctor
 ```
 
 ---
 
-## ⚠️ PowerShell Users — Read This
-
-PowerShell has a built-in alias `gm` that maps to `Get-Member`. This will intercept your command before it reaches Git Mentor AI.
-
-**Use `gitmentor` instead — it is identical and has no conflicts:**
-
-```powershell
-gitmentor doctor
-gitmentor snapshot
-gitmentor explain "git rebase origin/main"
-```
-
-**Or permanently remove the PowerShell alias** by adding this line to your PowerShell profile (`$PROFILE`):
-
-```powershell
-Remove-Item Alias:gm -ErrorAction SilentlyContinue
-```
-
-Then restart your terminal and `gm` will work normally.
-
-**On bash, zsh, cmd.exe, or Git Bash — `gm` works with no issues.**
-
----
 
 ## Usage
 
-### `gm doctor`
+### `gitr doctor`
 
 Inspect your repository health and Git state with a beautiful terminal report.
 
 ```bash
-gm doctor
+gitr doctor
 ```
 
 Example output:
@@ -159,33 +137,33 @@ Example output:
 Output JSON instead:
 
 ```bash
-gm doctor --json
+gitr doctor --json
 ```
 
-### `gm snapshot`
+### `gitr snapshot`
 
 Generate the full structured `RepositorySnapshot` as JSON — useful for piping into other tools or debugging.
 
 ```bash
-gm snapshot
+gitr snapshot
 ```
 
 ### Granular Inspection Commands
 
 ```bash
-gm objects      # HEAD commit, tree, and blob objects
-gm reflog       # Recent reflog entries for recovery
-gm packfiles    # Low-level disk footprint (packfiles, loose objects)
-gm operations   # Active merge / rebase / cherry-pick / conflicts
-gm diffs        # Staged, unstaged, and untracked file changes
-gm remote       # Ahead/behind commit counts vs. remote tracking branch
+gitr objects      # HEAD commit, tree, and blob objects
+gitr reflog       # Recent reflog entries for recovery
+gitr packfiles    # Low-level disk footprint (packfiles, loose objects)
+gitr operations   # Active merge / rebase / cherry-pick / conflicts
+gitr diffs        # Staged, unstaged, and untracked file changes
+gitr remote       # Ahead/behind commit counts vs. remote tracking branch
 ```
 
 Pass a custom path to inspect any repository:
 
 ```bash
-gm doctor /path/to/other/repo
-gm snapshot /path/to/other/repo --reflog-count 10
+gitr doctor /path/to/other/repo
+gitr snapshot /path/to/other/repo --reflog-count 10
 ```
 
 ---
@@ -255,8 +233,8 @@ uv run pytest
 ### Run a command in development
 
 ```bash
-uv run gm doctor
-uv run gm snapshot --json
+uv run gitr doctor
+uv run gitr snapshot --json
 ```
 
 ---
@@ -265,14 +243,14 @@ uv run gm snapshot --json
 
 | Phase | Focus | Status |
 | :--- | :--- | :--- |
-| **Phase 1** | Repository analyzer, `gm doctor`, snapshot engine | ✅ Complete |
-| **Phase 2** | LLM provider abstraction (local + cloud) | 🔜 Planned |
+| **Phase 1** | Repository analyzer, `gitr doctor`, snapshot engine | ✅ Complete |
+| **Phase 2** | LLM provider abstraction, interactive configuration, AI payload generation | ✅ Complete |
 | **Phase 3** | RAG knowledge base (Git docs, Pro Git) | 🔜 Planned |
-| **Phase 4** | `gm explain`, `gm why` — command explanations & error diagnosis | 🔜 Planned |
-| **Phase 5** | `gm simulate`, safety layer — risk previews & confirmations | 🔜 Planned |
-| **Phase 6** | `gm ask`, `gm learn` — interactive REPL and guided lessons | 🔜 Planned |
+| **Phase 4** | `gitr explain`, `gitr why` — command explanations & error diagnosis | 🔜 Planned |
+| **Phase 5** | `gitr simulate`, safety layer — risk previews & confirmations | 🔜 Planned |
+| **Phase 6** | `gitr learn` — interactive REPL and guided lessons | 🔜 Planned |
 
-> **Phase 1 is intentionally built without AI.** If the repository analyzer does not work reliably on its own, the rest of the system would be unstable. Once the snapshot is solid, adding the model becomes straightforward.
+> **Phase 2 is now complete!** You can use `gitr config` to set up your preferred LLM provider, and `gitr run` to generate contextual AI payloads based on your repository state.
 
 ---
 
@@ -285,6 +263,8 @@ uv run gm snapshot --json
 | [Anthropic](https://anthropic.com/) | Cloud |
 | [Gemini](https://ai.google.dev/) | Cloud |
 | [OpenRouter](https://openrouter.ai/) | Cloud (multi-model gateway) |
+
+> **Note:** LM Studio now requires authentication to expose its model list. If you get a *401 Unauthorized* error while running `gitr config`, disable authentication in LM Studio (Local Server → tab → uncheck “Require API Key” or “Authentication”) or provide a valid token. The CLI will print a warning and exit, guiding you to fix the setting.
 
 ---
 
@@ -316,7 +296,7 @@ Please open an issue or draft PR to discuss your changes before starting.
 
 ## License
 
-This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
+This project is licensed under the **MIT License** — see the [LICENSE](Git_Mentor.docx) file for details.
 
 ---
 
