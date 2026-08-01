@@ -6,7 +6,6 @@ from gitmentor.git.analyzer import (
     get_diff_summary,
     get_ahead_behind,
     get_packfile_info,
-    fetch_diagnostics,
 )
 from gitmentor.git.snapshot import get_repository_snapshot, RepositorySnapshot
 

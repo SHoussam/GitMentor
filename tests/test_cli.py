@@ -1,6 +1,6 @@
 import pytest
 from typer.testing import CliRunner
-from gitmentor.main import app
+from gitmentor.cli.commands import app
 
 runner = CliRunner()
 
@@ -21,8 +21,8 @@ def test_doctor_command_json():
 def test_snapshot_command():
     result = runner.invoke(app, ["snapshot"])
     assert result.exit_code == 0
-    assert "repo_path" in result.stdout
-    assert "operations_state" in result.stdout
+    assert "repository" in result.stdout
+    assert "changes" in result.stdout
 
 
 def test_invalid_repo():

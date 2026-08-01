@@ -1,6 +1,6 @@
 import os
 import git
-from typing import Dict, List, Any, Optional
+from typing import Dict, List, Any
 
 
 def get_repo(target_path: str = ".") -> git.Repo:
@@ -10,7 +10,7 @@ def get_repo(target_path: str = ".") -> git.Repo:
 
 def inspect_head_objects(repo: git.Repo) -> Dict[str, Any]:
     """Inspects commit objects, tree objects, sample blob objects, and tags."""
-    if repo.head.is_detached and not repo.head.is_valid():
+    if not repo.head.is_valid():
         return {}
 
     try:
@@ -119,9 +119,6 @@ def get_operation_states(repo: git.Repo) -> Dict[str, Any]:
 
 def get_diff_summary(repo: git.Repo) -> Dict[str, Any]:
     """Calculates working tree diffs, staged diffs, and untracked files."""
-    is_detached = repo.head.is_detached
-    head_target = None if is_detached else 'HEAD'
-
     unstaged_files = []
     try:
         unstaged_diffs = repo.index.diff(None)
@@ -131,8 +128,9 @@ def get_diff_summary(repo: git.Repo) -> Dict[str, Any]:
 
     staged_files = []
     try:
-        if repo.head.is_valid():
-            staged_diffs = repo.index.diff(head_target)
+        # Staged diffs require a valid, non-detached HEAD to compare against.
+        if repo.head.is_valid() and not repo.head.is_detached:
+            staged_diffs = repo.index.diff("HEAD")
             staged_files = [d.a_path for d in staged_diffs]
     except Exception:
         pass
@@ -174,19 +172,42 @@ def get_ahead_behind(repo: git.Repo) -> Dict[str, Any]:
         return {"ahead": 0, "behind": 0, "tracking_branch": None}
 
 
-def fetch_diagnostics(target_path: str = ".") -> Dict[str, Any]:
-    """Combines all granular Git metrics into one unified dictionary."""
-    repo = get_repo(target_path)
+def get_local_base_branch(repo: git.Repo) -> str | None:
+    """Finds the most likely local parent/base branch this branch was created from."""
+    if repo.head.is_detached:
+        return None
 
-    branch_name = "DETACHED" if repo.head.is_detached else repo.active_branch.name
+    try:
+        current = repo.active_branch
+        min_dist = float('inf')
+        best_base = None
 
-    return {
-        "repo_path": repo.working_dir,
-        "branch": branch_name,
-        "objects": inspect_head_objects(repo),
-        "reflog": get_reflog_entries(repo, max_entries=5),
-        "packfiles": get_packfile_info(repo),
-        "operations": get_operation_states(repo),
-        "diffs": get_diff_summary(repo),
-        "remote_relationship": get_ahead_behind(repo)
-    }
+        for branch in repo.branches:
+            if branch == current:
+                continue
+
+            # Find the merge base between current and candidate
+            mb_list = repo.merge_base(current, branch)
+            if not mb_list:
+                continue
+            mb = mb_list[0]
+
+            # If the merge base IS the current commit, then candidate is a child of current.
+            if mb.hexsha == current.commit.hexsha:
+                continue
+
+            dist_c = len(list(repo.iter_commits(f'{mb.hexsha}..{current.commit.hexsha}')))
+            dist_b = len(list(repo.iter_commits(f'{mb.hexsha}..{branch.commit.hexsha}')))
+            
+            # Weight the distance to candidate higher so we prefer true ancestors
+            total = dist_c + (dist_b * 1.5)
+            
+            if total < min_dist:
+                min_dist = total
+                best_base = branch.name
+                
+        return best_base
+    except Exception:
+        return None
+
+

@@ -8,6 +8,7 @@ from gitmentor.git.analyzer import (
     get_operation_states,
     get_diff_summary,
     get_ahead_behind,
+    get_local_base_branch,
 )
 
 
@@ -18,6 +19,7 @@ class RepositorySnapshot:
     branch: str
     working_tree_clean: bool
     remote_relationship: Dict[str, Any]
+    local_base_branch: str | None
     operations_state: Dict[str, Any]
     diffs: Dict[str, Any]
     head_objects: Dict[str, Any]
@@ -40,6 +42,7 @@ def get_repository_snapshot(target_path: str = ".", reflog_count: int = 5) -> Re
         branch=branch_name,
         working_tree_clean=is_clean,
         remote_relationship=get_ahead_behind(repo),
+        local_base_branch=get_local_base_branch(repo),
         operations_state=get_operation_states(repo),
         diffs=get_diff_summary(repo),
         head_objects=inspect_head_objects(repo),

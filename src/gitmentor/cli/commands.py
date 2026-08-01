@@ -1,6 +1,7 @@
 import json
 import typer
 import git
+from rich.console import Console
 from typing import Optional
 from gitmentor.git.analyzer import (
     get_repo,
@@ -10,10 +11,15 @@ from gitmentor.git.analyzer import (
     get_operation_states,
     get_diff_summary,
     get_ahead_behind,
-    fetch_diagnostics,
 )
+from gitmentor.git.gitr import get_gitr_schema
 from gitmentor.git.snapshot import get_repository_snapshot
 from gitmentor.cli.formatter import render_doctor_report
+from gitmentor.ai.prompt import build_ai_prompt
+from gitmentor.ai.handlers import _handle_run_or_ask , show_ai_config_panel
+from gitmentor.config.settings import load_config, save_config, CONFIG_FILE_PATH
+from gitmentor.ai.configurator import handle_interactive_config
+console = Console()
 
 app = typer.Typer(
     help="Git Mentor AI CLI - Terminal-first Git Intelligence Platform",
@@ -34,9 +40,9 @@ def _handle_repo_error(func, target_path: str, *args, **kwargs):
         raise typer.Exit(code=1)
 
 
-# -------------------------------------------------------------------
+# -----------------------------------------------------------------------
 # Doctor Command
-# -------------------------------------------------------------------
+# -----------------------------------------------------------------------
 
 @app.command(name="doctor")
 @app.command(name="dok")
@@ -66,30 +72,27 @@ def doctor_command(
         raise typer.Exit(code=1)
 
 
-# -------------------------------------------------------------------
+# -----------------------------------------------------------------------
 # Repository Snapshot Command
-# -------------------------------------------------------------------
+# -----------------------------------------------------------------------
 
 @app.command(name="snapshot")
 @app.command(name="all")
 def snapshot_command(
     target_path: str = typer.Argument(".", help="Path to the target Git repository"),
-    reflog_count: int = typer.Option(5, "--reflog-count", "-c", help="Number of reflog entries to include"),
 ):
     """
-    Generate a complete, deduplicated RepositorySnapshot as JSON.
+    Generate a complete, deduplicated JSON schema representing the repository state.
     """
-    try:
-        snapshot = get_repository_snapshot(target_path, reflog_count=reflog_count)
-        print(json.dumps(snapshot.to_dict(), indent=2))
-    except git.exc.InvalidGitRepositoryError:
-        print(json.dumps({"error": f"'{target_path}' is not a valid Git repository"}, indent=2))
+    data = get_gitr_schema(target_path)
+    print(json.dumps(data, indent=2))
+    if "error" in data and data["error"]:
         raise typer.Exit(code=1)
 
 
-# -------------------------------------------------------------------
+# -----------------------------------------------------------------------
 # Granular State Inspection Commands
-# -------------------------------------------------------------------
+# -----------------------------------------------------------------------
 
 @app.command(name="objects")
 def objects_command(
@@ -144,3 +147,94 @@ def remote_command(
     """Calculate ahead/behind commit counts relative to tracking remote branch."""
     data = _handle_repo_error(get_ahead_behind, target_path)
     print(json.dumps(data, indent=2))
+
+
+# -----------------------------------------------------------------------
+# AI Advisory & Run Simulation Commands
+# -----------------------------------------------------------------------
+
+@app.command(name="run")
+@app.command(name="ask")
+def run_command(
+    git_command: str = typer.Argument(..., help="The Git command you intend to run or get advice on (e.g. 'git push --force')"),
+    comment: Optional[str] = typer.Option(None, "--comment", "-c", help="Optional comment or question about what you want to do"),
+    target_path: str = typer.Option(".", "--path", "-p", help="Path to the target Git repository"),
+    json_output: bool = typer.Option(False, "--json", "-j", help="Output prompt payload as JSON for LLM API integration"),
+):
+    """
+    Simulate/analyze an intended Git command before executing it.
+    Bundles the gitr all state, your command, and your notes into an AI prompt payload.
+    """
+    repo_state = get_gitr_schema(target_path)
+    if "error" in repo_state and repo_state["error"]:
+        typer.secho(f"Error: {repo_state['error']}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=1)
+
+    ai_payload = build_ai_prompt(git_command, comment, repo_state)
+
+    if json_output:
+        print(json.dumps(ai_payload, indent=2))
+    else:
+        print("=" * 60)
+        print("  GitMentor AI — Advisory Payload")
+        print("=" * 60)
+        print(f"  Intended Command : {ai_payload['intended_command']}")
+        print(f"  Developer Note   : {ai_payload['user_comment'] or 'None'}")
+        print(f"  Repository Path  : {ai_payload['repository_path']}")
+        print(f"  Active Branch    : {ai_payload['branch']}")
+        print("=" * 60)
+        print()
+        print(ai_payload["formatted_prompt"])
+        print("=" * 60)
+@app.command(name="run")
+def run_command(
+    target_command: str = typer.Argument(..., help="The Git command you intend to run (e.g. 'git push --force')"),
+    comment: Optional[str] = typer.Option(None, "--comment", "-c", help="Developer comment or concern"),
+    as_json: bool = typer.Option(False, "--json", "-j", help="Output raw JSON payload"),
+    target_path: str = typer.Option(".", "--path", "-p", help="Path to the target Git repository"),
+):
+    """Analyze intent and generate an AI prompt payload."""
+    _handle_run_or_ask(target_command, comment, as_json, target_path)
+
+@app.command(name="ask")
+def ask_command(
+    target_command: str = typer.Argument(..., help="The Git command or question you intend to analyze"),
+    comment: Optional[str] = typer.Option(None, "--comment", "-c", help="Developer comment or concern"),
+    as_json: bool = typer.Option(False, "--json", "-j", help="Output raw JSON payload"),
+    target_path: str = typer.Option(".", "--path", "-p", help="Path to the target Git repository"),
+):
+    """Alias for 'gitr run'."""
+    _handle_run_or_ask(target_command, comment, as_json, target_path)
+
+
+@app.command(name="config")
+def config_command(
+    provider: Optional[str] = typer.Option(None, "--provider", "-p", help="AI Provider (e.g., ollama, openai)"),
+    model: Optional[str] = typer.Option(None, "--model", "-m", help="Model name (e.g., llama3, gpt-4o)"),
+    api_key: Optional[str] = typer.Option(None, "--api-key", "-k", help="API Key"),
+    base_url: Optional[str] = typer.Option(None, "--base-url", "-b", help="Custom API Base URL"),
+):
+    """Configure AI provider, model, and API keys for GitMentor interactively or via flags."""
+    config = load_config()
+    updated = False
+
+    if provider:
+        config["ai_provider"] = provider
+        updated = True
+    if model:
+        config["ai_model"] = model
+        updated = True
+    if api_key:
+        config["api_key"] = api_key
+        updated = True
+    if base_url:
+        config["ai_base_url"] = base_url
+        updated = True
+
+    if updated:
+        save_config(config)
+        console.print(f"[bold green]✔ Configuration saved to {CONFIG_FILE_PATH}[/bold green]")
+        return
+
+    # If no flags are passed, launch the interactive arrow-key configurator menu!
+    handle_interactive_config()
