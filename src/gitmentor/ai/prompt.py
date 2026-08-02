@@ -1,6 +1,7 @@
 import json
 from typing import Dict, Any, Optional
-from gitmentor.git.gitr import get_gitr_schema
+from gitmentor.git.snapshot import get_repository_snapshot
+from gitmentor.diagnostics.engine import run_diagnostics
 
 SYSTEM_PROMPT = (
     "You are GitMentor, an expert Git AI assistant. Your goal is to analyze the user's repository state, "
@@ -15,27 +16,41 @@ def build_ai_prompt(
         target_path: str = ".",
 ) -> Dict[str, Any]:
     """
-    Bundles intended command, developer comment, and repository state into a structured AI payload.
+    Bundles intended command, developer comment, repository snapshot, and structured diagnostics into an AI prompt payload.
     """
-    # Fetch the schema using the function from your image
-    data = get_gitr_schema(target_path)
+    try:
+        snapshot = get_repository_snapshot(target_path)
+        report = run_diagnostics(snapshot)
+        snapshot_dict = snapshot.to_dict()
+        report_dict = report.to_dict()
+    except Exception as e:
+        snapshot_dict = {"error": str(e)}
+        report_dict = {}
 
-    # Format the text prompt for direct LLM consumption
     comment_text = f"- Developer Note   : {comment}" if comment else "- Developer Note   : None provided"
+    
     formatted_prompt = (
         f"[SYSTEM PROMPT]\n"
         f"{SYSTEM_PROMPT}\n\n"
         f"[CONTEXT & INTENT]\n"
         f"- Intended Command: {target_command}\n"
         f"{comment_text}\n\n"
-        f"[REPOSITORY DIAGNOSTIC DATA]\n"
-        f"{json.dumps(data, indent=2)}"
+        f"[REPOSITORY HEALTH DIAGNOSTICS]\n"
+        f"- Health Score : {report_dict.get('health_score', 'N/A')}/100\n"
+        f"- Risk Level   : {report_dict.get('risk_level', 'N/A')}\n"
+        f"- Summary      : {report_dict.get('summary', 'N/A')}\n"
+        f"- Diagnostics  : {json.dumps(report_dict.get('diagnostics', []), indent=2)}\n\n"
+        f"[REPOSITORY REPOSITORY SNAPSHOT]\n"
+        f"{json.dumps(snapshot_dict, indent=2)}"
     )
 
     return {
         "system_prompt": SYSTEM_PROMPT,
         "intended_command": target_command,
         "user_comment": comment,
-        "repository_state": data,
+        "health_score": report_dict.get("health_score"),
+        "risk_level": report_dict.get("risk_level"),
+        "diagnostics": report_dict.get("diagnostics", []),
+        "repository_state": snapshot_dict,
         "formatted_prompt": formatted_prompt
     }
