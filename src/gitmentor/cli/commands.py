@@ -3,6 +3,7 @@ import typer
 import git
 from rich.console import Console
 from typing import Optional
+
 from gitmentor.git.analyzer import (
     get_repo,
     inspect_head_objects,
@@ -14,16 +15,21 @@ from gitmentor.git.analyzer import (
 )
 from gitmentor.git.gitr import get_gitr_schema
 from gitmentor.git.snapshot import get_repository_snapshot
+from gitmentor.diagnostics.engine import run_diagnostics
 from gitmentor.cli.formatter import render_doctor_report
-from gitmentor.ai.prompt import build_ai_prompt
-from gitmentor.ai.handlers import _handle_run_or_ask , show_ai_config_panel
-from gitmentor.config.settings import load_config, save_config, CONFIG_FILE_PATH
+from gitmentor.ai.handlers import (
+    _handle_run_or_ask,
+    _handle_why,
+    _handle_explain,
+)
 from gitmentor.ai.configurator import handle_interactive_config
+from gitmentor.config.settings import load_config, save_config
 from gitmentor.llm import verify_provider, get_provider
+
 console = Console()
 
 app = typer.Typer(
-    help="Git Mentor AI CLI - Terminal-first Git Intelligence Platform",
+    help="Git Mentor AI - Terminal-first Git Intelligence Platform",
     no_args_is_help=True,
 )
 
@@ -41,9 +47,9 @@ def _handle_repo_error(func, target_path: str, *args, **kwargs):
         raise typer.Exit(code=1)
 
 
-# -----------------------------------------------------------------------
-# Doctor Command
-# -----------------------------------------------------------------------
+# =======================================================================
+# Public Intention-Based Commands
+# =======================================================================
 
 @app.command(name="doctor")
 @app.command(name="dok")
@@ -53,17 +59,29 @@ def doctor_command(
     reflog_count: int = typer.Option(5, "--reflog-count", "-c", help="Number of reflog entries to include"),
 ):
     """
-    Inspect repository health and Git state (gm doctor).
-    Renders human-readable report by default or JSON with --json.
+    Inspect repository health and Git state with diagnostic checks and health score.
     """
     try:
         snapshot = get_repository_snapshot(target_path, reflog_count=reflog_count)
+        report = run_diagnostics(snapshot)
         snapshot_dict = snapshot.to_dict()
+
+        # Enrich snapshot dict with structured diagnostics and report findings
+        snapshot_dict.update({
+            "health_score": report.health_score,
+            "risk_level": report.risk_level,
+            "diagnostics": [d.to_dict() for d in report.diagnostics],
+            "checks": [c.to_dict() for c in report.checks],
+            "recommendations": report.recommendations,
+            "next_steps": report.next_steps,
+            "execution_time_ms": report.execution_time_ms,
+            "summary": report.summary,
+        })
 
         if json_output:
             print(json.dumps(snapshot_dict, indent=2))
         else:
-            render_doctor_report(snapshot_dict)
+            render_doctor_report(snapshot_dict, report)
 
     except git.exc.InvalidGitRepositoryError:
         if json_output:
@@ -73,129 +91,42 @@ def doctor_command(
         raise typer.Exit(code=1)
 
 
-# -----------------------------------------------------------------------
-# Repository Snapshot Command
-# -----------------------------------------------------------------------
-
-@app.command(name="snapshot")
-@app.command(name="all")
-def snapshot_command(
-    target_path: str = typer.Argument(".", help="Path to the target Git repository"),
+@app.command(name="why")
+def why_command(
+    target_path: str = typer.Option(".", "--path", "-p", help="Path to target Git repository"),
+    as_json: bool = typer.Option(False, "--json", "-j", help="Output explanation as JSON"),
 ):
     """
-    Generate a complete, deduplicated JSON schema representing the repository state.
+    Explain active repository issues, risks, and why state operations are occurring.
     """
-    data = get_gitr_schema(target_path)
-    print(json.dumps(data, indent=2))
-    if "error" in data and data["error"]:
-        raise typer.Exit(code=1)
+    _handle_why(target_path, as_json)
 
 
-# -----------------------------------------------------------------------
-# Granular State Inspection Commands
-# -----------------------------------------------------------------------
-
-@app.command(name="objects")
-def objects_command(
-    target_path: str = typer.Argument(".", help="Path to the target Git repository")
+@app.command(name="explain")
+def explain_command(
+    git_command: str = typer.Argument(..., help="The Git command to explain (e.g. 'git pull --rebase')"),
+    target_path: str = typer.Option(".", "--path", "-p", help="Path to target Git repository"),
+    as_json: bool = typer.Option(False, "--json", "-j", help="Output explanation prompt as JSON"),
 ):
-    """Inspect current HEAD objects (commits, tree, blobs, tags)."""
-    data = _handle_repo_error(inspect_head_objects, target_path)
-    print(json.dumps(data, indent=2))
+    """
+    Teaches underlying Git concepts and explains command behavior relative to your repository state.
+    """
+    _handle_explain(git_command, target_path, as_json)
 
 
-@app.command(name="reflog")
-def reflog_command(
-    target_path: str = typer.Argument(".", help="Path to the target Git repository"),
-    count: int = typer.Option(5, "--count", "-c", help="Number of reflog entries to fetch"),
-):
-    """Retrieve recent Reflog entries for history and recovery exploration."""
-    entries = _handle_repo_error(get_reflog_entries, target_path, max_entries=count)
-    print(json.dumps({"reflog": entries}, indent=2))
-
-
-@app.command(name="packfiles")
-def packfiles_command(
-    target_path: str = typer.Argument(".", help="Path to the target Git repository")
-):
-    """Inspect low-level disk footprint (packfile counts, loose objects, sizes)."""
-    data = _handle_repo_error(get_packfile_info, target_path)
-    print(json.dumps(data, indent=2))
-
-
-@app.command(name="operations")
-def operations_command(
-    target_path: str = typer.Argument(".", help="Path to the target Git repository")
-):
-    """Check active state operations (Merge, Rebase, Cherry-Pick, Conflicts)."""
-    data = _handle_repo_error(get_operation_states, target_path)
-    print(json.dumps(data, indent=2))
-
-
-@app.command(name="diffs")
-def diffs_command(
-    target_path: str = typer.Argument(".", help="Path to the target Git repository")
-):
-    """Get separated diff summaries for unstaged changes, staged files, and untracked files."""
-    data = _handle_repo_error(get_diff_summary, target_path)
-    print(json.dumps(data, indent=2))
-
-
-@app.command(name="remote")
-def remote_command(
-    target_path: str = typer.Argument(".", help="Path to the target Git repository")
-):
-    """Calculate ahead/behind commit counts relative to tracking remote branch."""
-    data = _handle_repo_error(get_ahead_behind, target_path)
-    print(json.dumps(data, indent=2))
-
-
-# -----------------------------------------------------------------------
-# AI Advisory & Run Simulation Commands
-# -----------------------------------------------------------------------
-
+@app.command(name="simulate")
 @app.command(name="run")
-@app.command(name="ask")
-def run_command(
-    git_command: str = typer.Argument(..., help="The Git command you intend to run or get advice on (e.g. 'git push --force')"),
-    comment: Optional[str] = typer.Option(None, "--comment", "-c", help="Optional comment or question about what you want to do"),
-    target_path: str = typer.Option(".", "--path", "-p", help="Path to the target Git repository"),
-    json_output: bool = typer.Option(False, "--json", "-j", help="Output prompt payload as JSON for LLM API integration"),
-):
-    """
-    Simulate/analyze an intended Git command before executing it.
-    Bundles the gitr all state, your command, and your notes into an AI prompt payload.
-    """
-    repo_state = get_gitr_schema(target_path)
-    if "error" in repo_state and repo_state["error"]:
-        typer.secho(f"Error: {repo_state['error']}", fg=typer.colors.RED, err=True)
-        raise typer.Exit(code=1)
-
-    ai_payload = build_ai_prompt(git_command, comment, repo_state)
-
-    if json_output:
-        print(json.dumps(ai_payload, indent=2))
-    else:
-        print("=" * 60)
-        print("  GitMentor AI — Advisory Payload")
-        print("=" * 60)
-        print(f"  Intended Command : {ai_payload['intended_command']}")
-        print(f"  Developer Note   : {ai_payload['user_comment'] or 'None'}")
-        print(f"  Repository Path  : {ai_payload['repository_path']}")
-        print(f"  Active Branch    : {ai_payload['branch']}")
-        print("=" * 60)
-        print()
-        print(ai_payload["formatted_prompt"])
-        print("=" * 60)
-@app.command(name="run")
-def run_command(
-    target_command: str = typer.Argument(..., help="The Git command you intend to run (e.g. 'git push --force')"),
+def simulate_command(
+    target_command: str = typer.Argument(..., help="The Git command you intend to run (e.g. 'git pull --rebase')"),
     comment: Optional[str] = typer.Option(None, "--comment", "-c", help="Developer comment or concern"),
     as_json: bool = typer.Option(False, "--json", "-j", help="Output raw JSON payload"),
     target_path: str = typer.Option(".", "--path", "-p", help="Path to the target Git repository"),
 ):
-    """Analyze intent and generate an AI prompt payload."""
+    """
+    Simulate and analyze an intended Git command before executing it.
+    """
     _handle_run_or_ask(target_command, comment, as_json, target_path)
+
 
 @app.command(name="ask")
 def ask_command(
@@ -204,7 +135,9 @@ def ask_command(
     as_json: bool = typer.Option(False, "--json", "-j", help="Output raw JSON payload"),
     target_path: str = typer.Option(".", "--path", "-p", help="Path to the target Git repository"),
 ):
-    """Alias for 'gitr run'."""
+    """
+    Ask Git Mentor AI for advice or guidance on Git operations.
+    """
     _handle_run_or_ask(target_command, comment, as_json, target_path)
 
 
@@ -215,7 +148,9 @@ def config_command(
     api_key: Optional[str] = typer.Option(None, "--api-key", "-k", help="API Key"),
     base_url: Optional[str] = typer.Option(None, "--base-url", "-b", help="Custom API Base URL"),
 ):
-    """Configure AI provider, model, and API keys for GitMentor interactively or via flags."""
+    """
+    Configure AI provider, model, and API keys for GitMentor interactively or via flags.
+    """
     if any([provider, model, api_key is not None, base_url is not None]):
         config = load_config()
         target_provider = (provider or config.get("ai_provider", "")).strip()
@@ -260,5 +195,75 @@ def config_command(
         console.print("[bold green]✓ Configuration saved successfully.[/bold green]")
         return
 
-    # If no flags are passed, launch the interactive arrow-key configurator menu!
     handle_interactive_config()
+
+
+# =======================================================================
+# Internal Low-Level Commands (Hidden from standard --help)
+# =======================================================================
+
+@app.command(name="snapshot", hidden=True)
+@app.command(name="all", hidden=True)
+def snapshot_command(
+    target_path: str = typer.Argument(".", help="Path to the target Git repository"),
+):
+    """Generate a complete, deduplicated JSON schema representing the repository state."""
+    data = get_gitr_schema(target_path)
+    print(json.dumps(data, indent=2))
+    if "error" in data and data["error"]:
+        raise typer.Exit(code=1)
+
+
+@app.command(name="objects", hidden=True)
+def objects_command(
+    target_path: str = typer.Argument(".", help="Path to the target Git repository")
+):
+    """Inspect current HEAD objects (commits, tree, blobs, tags)."""
+    data = _handle_repo_error(inspect_head_objects, target_path)
+    print(json.dumps(data, indent=2))
+
+
+@app.command(name="reflog", hidden=True)
+def reflog_command(
+    target_path: str = typer.Argument(".", help="Path to the target Git repository"),
+    count: int = typer.Option(5, "--count", "-c", help="Number of reflog entries to fetch"),
+):
+    """Retrieve recent Reflog entries for history and recovery exploration."""
+    entries = _handle_repo_error(get_reflog_entries, target_path, max_entries=count)
+    print(json.dumps({"reflog": entries}, indent=2))
+
+
+@app.command(name="packfiles", hidden=True)
+def packfiles_command(
+    target_path: str = typer.Argument(".", help="Path to the target Git repository")
+):
+    """Inspect low-level disk footprint (packfile counts, loose objects, sizes)."""
+    data = _handle_repo_error(get_packfile_info, target_path)
+    print(json.dumps(data, indent=2))
+
+
+@app.command(name="operations", hidden=True)
+def operations_command(
+    target_path: str = typer.Argument(".", help="Path to the target Git repository")
+):
+    """Check active state operations (Merge, Rebase, Cherry-Pick, Conflicts)."""
+    data = _handle_repo_error(get_operation_states, target_path)
+    print(json.dumps(data, indent=2))
+
+
+@app.command(name="diffs", hidden=True)
+def diffs_command(
+    target_path: str = typer.Argument(".", help="Path to the target Git repository")
+):
+    """Get separated diff summaries for unstaged changes, staged files, and untracked files."""
+    data = _handle_repo_error(get_diff_summary, target_path)
+    print(json.dumps(data, indent=2))
+
+
+@app.command(name="remote", hidden=True)
+def remote_command(
+    target_path: str = typer.Argument(".", help="Path to the target Git repository")
+):
+    """Calculate ahead/behind commit counts relative to tracking remote branch."""
+    data = _handle_repo_error(get_ahead_behind, target_path)
+    print(json.dumps(data, indent=2))
