@@ -4,10 +4,10 @@
 
 **A terminal-first, open-source Git intelligence platform**
 
-[![Python](https://img.shields.io/badge/Python-3.14+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
+[![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
 [![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](LICENSE)
-[![Status](https://img.shields.io/badge/Phase-1%20Complete-brightgreen?style=for-the-badge)]()
-[![Tests](https://img.shields.io/badge/Tests-8%20Passing-success?style=for-the-badge)]()
+[![Phase](https://img.shields.io/badge/Phase-2%20Complete-brightgreen?style=for-the-badge)]()
+[![Tests](https://img.shields.io/badge/Tests-22%20Passing-success?style=for-the-badge)]()
 
 *A small but very intelligent Git expert living inside your terminal.*
 
@@ -29,7 +29,7 @@ Repository Analyzer          ← reads your repo live
 Context Selector + RAG       ← retrieves only relevant Git docs
         |
         v
-LLM Provider (local or cloud) ← Ollama, Gemini, OpenAI, Anthropic, OpenRouter
+LLM Provider (local or cloud) ← Ollama, LM Studio, Gemini, OpenAI, Anthropic, OpenRouter
         |
         v
 Explanation / Simulation / Safer Action
@@ -46,8 +46,10 @@ The LLM is replaceable. The repository analysis, context selection, and safety l
 | `gitr doctor` — Rich terminal repository health report | ✅ Phase 1 |
 | `gitr snapshot` — Full structured JSON repository snapshot | ✅ Phase 1 |
 | Granular inspection commands (`objects`, `reflog`, `diffs`, `remote`, etc.) | ✅ Phase 1 |
-| LLM provider abstraction (Ollama, Gemini, OpenAI, Anthropic, OpenRouter) | ✅ Phase 2 |
-| `gitr config` — Interactive provider configuration | ✅ Phase 2 |
+| LLM provider abstraction (Ollama, LM Studio, Gemini, OpenAI, Anthropic, OpenRouter) | ✅ Phase 2 |
+| `gitr config` — Interactive provider setup with automatic model discovery | ✅ Phase 2 |
+| Verified configuration — connection tested before saving | ✅ Phase 2 |
+| Recovery menu on failure (retry, change key/model/provider) | ✅ Phase 2 |
 | `gitr run` / `gitr ask` — AI prompt payload generation | ✅ Phase 2 |
 | RAG pipeline (Pro Git book, Git docs, team playbooks) | 🔜 Phase 3 |
 | `gitr explain <command>` — Step-by-step command explanations | 🔜 Phase 4 |
@@ -60,7 +62,7 @@ The LLM is replaceable. The repository analysis, context selection, and safety l
 
 ## Installation
 
-> **Requirements:** Python 3.14+ and [uv](https://docs.astral.sh/uv/)
+> **Requirements:** Python 3.11+ and [uv](https://docs.astral.sh/uv/)
 
 ### Clone the repository
 
@@ -94,7 +96,6 @@ uv run gitr doctor
 ```
 
 ---
-
 
 ## Usage
 
@@ -168,6 +169,73 @@ gitr snapshot /path/to/other/repo --reflog-count 10
 
 ---
 
+### `gitr config` — AI Provider Setup
+
+Configure your preferred AI provider interactively:
+
+```bash
+gitr config
+```
+
+The wizard will:
+
+1. **Ask you to select a provider** (cloud or local).
+2. **Fetch available models automatically** from the provider API.
+3. **Present a selection menu** with the recommended model pre-highlighted.
+4. **Prompt for your API key** (hidden while typing, skipped for local providers).
+5. **Verify the connection** with a real test request before saving anything.
+
+Example flow:
+
+```
+--- GitMentor AI Setup Wizard ---
+? Select AI Provider: Cloud: Gemini (gemini)
+
+⏳ Fetching available models...
+? Select Model
+❯ gemini-2.5-flash (Recommended)
+  gemini-2.5-pro
+  gemini-2.0-flash
+  ...
+
+? Enter your Gemini API Key: **********************
+
+⏳ Verifying connection...
+
+✓ Connected successfully
+✓ Provider: Gemini
+✓ Model: gemini-2.5-flash
+
+Saving configuration...
+✓ Configuration saved successfully.
+```
+
+#### Configure via flags (also verifies before saving)
+
+```bash
+gitr config --provider gemini --model gemini-2.5-flash --api-key "YOUR_KEY"
+gitr config --provider openai --model gpt-4o --api-key "YOUR_KEY"
+gitr config --provider ollama --model llama3
+gitr config --provider lmstudio --model "meta-llama-3.1-8b-instruct"
+```
+
+#### Recovery on failure
+
+If verification fails, you are **not** kicked out. Instead:
+
+```
+✗ Invalid API key.
+
+? Select Option:
+❯ Retry verification
+  Change API key
+  Change model
+  Change provider
+  Cancel
+```
+
+---
+
 ## Repository Snapshot Format
 
 Every command ultimately reads from a single, structured `RepositorySnapshot`:
@@ -193,8 +261,8 @@ Every command ultimately reads from a single, structured `RepositorySnapshot`:
     "staged_files": ["src/feature.py"],
     "untracked_files": ["notes.txt"]
   },
-  "head_objects": { "commit": { ... }, "tree": { ... }, "sample_blobs": [...] },
-  "packfiles_and_storage": { "packfile_count": 1, "loose_objects": "4", ... },
+  "head_objects": { "commit": { "..." }, "tree": { "..." }, "sample_blobs": ["..."] },
+  "packfiles_and_storage": { "packfile_count": 1, "loose_objects": "4" },
   "reflog": ["abc1234 HEAD@{0}: commit: feat: add login", "..."]
 }
 ```
@@ -208,16 +276,35 @@ src/gitmentor/
 ├── main.py                    # CLI entry point
 ├── git/
 │   ├── analyzer.py            # Low-level Git diagnostics (GitPython)
+│   ├── gitr.py                # Full repository schema builder
 │   └── snapshot.py            # RepositorySnapshot dataclass & factory
 ├── cli/
 │   ├── commands.py            # Typer command definitions
 │   └── formatter.py           # Rich terminal report renderer
+├── ai/
+│   ├── configurator.py        # Interactive setup wizard & recovery loop
+│   ├── handlers.py            # AI config guard & payload handler
+│   ├── local.py               # Local provider detection (Ollama, LM Studio)
+│   └── prompt.py              # AI prompt builder
+├── llm/
+│   ├── base.py                # BaseProvider interface, ModelInfo, VerificationResult
+│   ├── registry.py            # Provider registry (register / get / list)
+│   ├── verifier.py            # verify_provider() — live connection check
+│   ├── discovery.py           # list_models() — model discovery layer
+│   └── providers/
+│       ├── gemini.py          # Gemini (google-genai)
+│       ├── openai.py          # OpenAI
+│       ├── anthropic.py       # Anthropic
+│       ├── ollama.py          # Ollama (httpx)
+│       ├── lmstudio.py        # LM Studio (OpenAI-compatible)
+│       └── openrouter.py      # OpenRouter (httpx + openai)
 └── config/
-    └── settings.py            # Configuration structure
+    └── settings.py            # load_config / save_config
 
 tests/
 ├── test_analyzer.py           # Analyzer & snapshot unit tests
-└── test_cli.py                # CLI invocation tests
+├── test_cli.py                # CLI invocation & config verification tests
+└── test_verifier.py           # Provider verification & discovery tests
 ```
 
 ---
@@ -235,6 +322,7 @@ uv run pytest
 ```bash
 uv run gitr doctor
 uv run gitr snapshot --json
+uv run gitr config
 ```
 
 ---
@@ -244,27 +332,61 @@ uv run gitr snapshot --json
 | Phase | Focus | Status |
 | :--- | :--- | :--- |
 | **Phase 1** | Repository analyzer, `gitr doctor`, snapshot engine | ✅ Complete |
-| **Phase 2** | LLM provider abstraction, interactive configuration, AI payload generation | ✅ Complete |
+| **Phase 2** | LLM provider abstraction, verified interactive configuration, AI payload generation | ✅ Complete |
 | **Phase 3** | RAG knowledge base (Git docs, Pro Git) | 🔜 Planned |
 | **Phase 4** | `gitr explain`, `gitr why` — command explanations & error diagnosis | 🔜 Planned |
 | **Phase 5** | `gitr simulate`, safety layer — risk previews & confirmations | 🔜 Planned |
 | **Phase 6** | `gitr learn` — interactive REPL and guided lessons | 🔜 Planned |
 
-> **Phase 2 is now complete!** You can use `gitr config` to set up your preferred LLM provider, and `gitr run` to generate contextual AI payloads based on your repository state.
+> **Phase 2 is now complete!** Run `gitr config` to set up your AI provider with automatic model discovery and live connection verification. The configuration is only saved after a successful test call — invalid credentials are never written to disk.
 
 ---
 
-## Supported LLM Providers *(Phase 2)*
+## Supported AI Providers
 
-| Provider | Type |
-| :--- | :--- |
-| [Ollama](https://ollama.com/) | Local (offline, private) |
-| [OpenAI](https://openai.com/) | Cloud |
-| [Anthropic](https://anthropic.com/) | Cloud |
-| [Gemini](https://ai.google.dev/) | Cloud |
-| [OpenRouter](https://openrouter.ai/) | Cloud (multi-model gateway) |
+| Provider | Type | Models discovered automatically |
+| :--- | :--- | :--- |
+| [Gemini](https://ai.google.dev/) | ☁️ Cloud | ✅ Yes |
+| [OpenAI](https://openai.com/) | ☁️ Cloud | ✅ Yes |
+| [Anthropic](https://anthropic.com/) | ☁️ Cloud | ✅ Yes |
+| [OpenRouter](https://openrouter.ai/) | ☁️ Cloud (multi-model) | ✅ Yes |
+| [Ollama](https://ollama.com/) | 🖥️ Local (offline, private) | ✅ Yes (from running instance) |
+| [LM Studio](https://lmstudio.ai/) | 🖥️ Local (offline, private) | ✅ Yes (from running instance) |
 
-> **Note:** LM Studio now requires authentication to expose its model list. If you get a *401 Unauthorized* error while running `gitr config`, disable authentication in LM Studio (Local Server → tab → uncheck “Require API Key” or “Authentication”) or provide a valid token. The CLI will print a warning and exit, guiding you to fix the setting.
+### Adding a new provider
+
+Create a class in `src/gitmentor/llm/providers/` that extends `BaseProvider`:
+
+```python
+from gitmentor.llm.base import BaseProvider, ModelInfo, VerificationResult
+
+class MyProvider(BaseProvider):
+    id = "myprovider"
+    display_name = "My Provider"
+    is_cloud = True
+
+    def list_models(self, api_key=None, base_url=""):
+        ...
+
+    def verify(self, model, api_key="", base_url=""):
+        ...
+
+    def generate(self, prompt, model, api_key="", base_url=""):
+        ...
+```
+
+Then register it in `src/gitmentor/llm/providers/__init__.py`:
+
+```python
+from gitmentor.llm.providers.myprovider import MyProvider
+register_provider(MyProvider())
+```
+
+That's all — the CLI, wizard, and verification system pick it up automatically.
+
+---
+
+> **Note on LM Studio authentication:** If you get a *401 Unauthorized* error when running `gitr config` with LM Studio, disable API authentication in LM Studio: open the **Local Server** (`<->`) tab → uncheck **"Require API Key"** in the server settings panel. Then re-run `gitr config`.
 
 ---
 
@@ -285,7 +407,7 @@ This project is built to be modular. Contributors can extend individual componen
 
 Areas open for contribution:
 - **Analyzers** — Additional Git state inspection and metrics
-- **LLM Providers** — Add new model backends (Phase 2+)
+- **LLM Providers** — Add new model backends (see "Adding a new provider" above)
 - **Safety Policies** — New risky command patterns and mitigation strategies
 - **Documentation** — Usage examples, guides, and tutorials
 - **Plugins** — Docker, Kubernetes, CI/CD, GitHub Actions integrations *(long-term)*

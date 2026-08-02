@@ -4,12 +4,14 @@
     <option name="autoReloadType" value="ALL" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="8ff1b2c0-d1ae-488a-86fc-f10a9f6ef9d4" name="Changes" comment="workin on the prompt generation and the conection withe a local/clowd ai its not working ts ther">
-      <change afterPath="$PROJECT_DIR$/journal.md" afterDir="false" />
+    <list default="true" id="8ff1b2c0-d1ae-488a-86fc-f10a9f6ef9d4" name="Changes" comment="">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/pyproject.toml" beforeDir="false" afterPath="$PROJECT_DIR$/pyproject.toml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/gitmentor/ai/configurator.py" beforeDir="false" afterPath="$PROJECT_DIR$/src/gitmentor/ai/configurator.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/gitmentor/ai/local.py" beforeDir="false" afterPath="$PROJECT_DIR$/src/gitmentor/ai/local.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/gitmentor/cli/commands.py" beforeDir="false" afterPath="$PROJECT_DIR$/src/gitmentor/cli/commands.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/test_cli.py" beforeDir="false" afterPath="$PROJECT_DIR$/tests/test_cli.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/uv.lock" beforeDir="false" afterPath="$PROJECT_DIR$/uv.lock" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -17,7 +19,7 @@
     <option name="LAST_RESOLUTION" value="IGNORE" />
   </component>
   <component name="EmbeddingIndexingInfo">
-    <option name="cachedIndexableFilesCount" value="30" />
+    <option name="cachedIndexableFilesCount" value="32" />
   </component>
   <component name="FileTemplateManagerImpl">
     <option name="RECENT_TEMPLATES">
@@ -111,6 +113,7 @@
     &quot;Python.__init__.executor&quot;: &quot;Run&quot;,
     &quot;Python.cli.executor&quot;: &quot;Run&quot;,
     &quot;RunOnceActivity.MCP Project settings loaded&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
     &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
     &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
     &quot;codeWithMe.voiceChat.enabledByDefault&quot;: &quot;false&quot;,
@@ -124,6 +127,11 @@
     &quot;settings.editor.selected.configurable&quot;: &quot;ml.llm.AcpAgentsConfigurable&quot;
   }
 }</component>
+  <component name="RecentsManager">
+    <key name="CopyFile.RECENT_KEYS">
+      <recent name="C:\Users\houss\OneDrive\Documents\projects\GitMentor" />
+    </key>
+  </component>
   <component name="RunManager" selected="Python tests.Python tests for tests.test_analyzer.test_get_repo">
     <configuration name="__init__" type="PythonConfigurationType" factoryName="Python" temporary="true" nameIsGenerated="true">
       <module name="gitmentor" />
@@ -193,6 +201,8 @@
       <workItem from="1785536314479" duration="2000" />
       <workItem from="1785597076998" duration="10844000" />
       <workItem from="1785612992802" duration="1856000" />
+      <workItem from="1785632496737" duration="167000" />
+      <workItem from="1785684352773" duration="2239000" />
     </task>
     <task id="LOCAL-00001" summary="workin on the prompt generation and the conection withe a local/clowd ai its not working but its ther">
       <option name="closed" value="true" />

@@ -19,6 +19,7 @@ from gitmentor.ai.prompt import build_ai_prompt
 from gitmentor.ai.handlers import _handle_run_or_ask , show_ai_config_panel
 from gitmentor.config.settings import load_config, save_config, CONFIG_FILE_PATH
 from gitmentor.ai.configurator import handle_interactive_config
+from gitmentor.llm import verify_provider, get_provider
 console = Console()
 
 app = typer.Typer(
@@ -209,31 +210,54 @@ def ask_command(
 
 @app.command(name="config")
 def config_command(
-    provider: Optional[str] = typer.Option(None, "--provider", "-p", help="AI Provider (e.g., ollama, openai)"),
-    model: Optional[str] = typer.Option(None, "--model", "-m", help="Model name (e.g., llama3, gpt-4o)"),
+    provider: Optional[str] = typer.Option(None, "--provider", "-p", help="AI Provider (e.g., ollama, openai, gemini, anthropic, openrouter)"),
+    model: Optional[str] = typer.Option(None, "--model", "-m", help="Model name (e.g., llama3, gpt-4o, gemini-2.5-flash)"),
     api_key: Optional[str] = typer.Option(None, "--api-key", "-k", help="API Key"),
     base_url: Optional[str] = typer.Option(None, "--base-url", "-b", help="Custom API Base URL"),
 ):
     """Configure AI provider, model, and API keys for GitMentor interactively or via flags."""
-    config = load_config()
-    updated = False
+    if any([provider, model, api_key is not None, base_url is not None]):
+        config = load_config()
+        target_provider = (provider or config.get("ai_provider", "")).strip()
+        target_model = (model or config.get("ai_model", "")).strip()
+        target_api_key = (api_key if api_key is not None else config.get("api_key", "")).strip()
+        target_base_url = (base_url if base_url is not None else config.get("ai_base_url", "")).strip()
 
-    if provider:
-        config["ai_provider"] = provider
-        updated = True
-    if model:
-        config["ai_model"] = model
-        updated = True
-    if api_key:
-        config["api_key"] = api_key
-        updated = True
-    if base_url:
-        config["ai_base_url"] = base_url
-        updated = True
+        if not target_provider:
+            console.print("[bold red]Error: Provider must be specified.[/bold red]")
+            raise typer.Exit(code=1)
+        if not target_model:
+            console.print("[bold red]Error: Model must be specified.[/bold red]")
+            raise typer.Exit(code=1)
 
-    if updated:
-        save_config(config)
-        console.print(f"[bold green]✔ Configuration saved to {CONFIG_FILE_PATH}[/bold green]")
+        console.print("\n⏳ Verifying connection...")
+        result = verify_provider(
+            provider=target_provider,
+            model=target_model,
+            api_key=target_api_key,
+            base_url=target_base_url,
+        )
+
+        if not result.success:
+            console.print(f"\n[bold red]{result.message}[/bold red]")
+            raise typer.Exit(code=1)
+
+        provider_inst = get_provider(target_provider)
+        provider_display = provider_inst.display_name if provider_inst else target_provider
+
+        console.print("\n[bold green]✓ Connected successfully[/bold green]")
+        console.print(f"[bold green]✓ Provider: {provider_display}[/bold green]")
+        console.print(f"[bold green]✓ Model: {target_model}[/bold green]\n")
+        console.print("Saving configuration...")
+
+        new_config = {
+            "ai_provider": target_provider,
+            "ai_model": target_model,
+            "api_key": target_api_key,
+            "ai_base_url": target_base_url,
+        }
+        save_config(new_config)
+        console.print("[bold green]✓ Configuration saved successfully.[/bold green]")
         return
 
     # If no flags are passed, launch the interactive arrow-key configurator menu!
