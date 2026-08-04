@@ -119,7 +119,6 @@ def simulate_command(
     _handle_run_or_ask(target_command, comment, as_json, target_path)
 
 
-
 @app.command(name="ask")
 def ask_command(
     target_command: str = typer.Argument(..., help="The Git command or question you intend to analyze"),
