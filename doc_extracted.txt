@@ -1,288 +1,60 @@
-Git Mentor AI
-Full Project Specification and Build Plan
-Version 1.0  |  Open-source terminal-first Git intelligence platform
+Git Mentor (gitr)
+Project Specification & Architecture Reference
+Version 2.0 | Open-source, terminal-first deterministic Git safety engine
 
 1. Executive Summary
-Git Mentor AI is a terminal-first developer tool that helps users understand Git, inspect repository state, explain errors, simulate command effects, and safely run commands. The system is designed to work with either local LLMs (for privacy and offline use) or cloud LLM APIs (for convenience), through a provider-agnostic interface.
-The core idea is not 'chat with an LLM.' The core idea is to build a Git intelligence engine that collects live repository context, retrieves relevant documentation, and then asks a chosen model to explain what is happening in plain language.
-The project is intended to become a personal portfolio project, a practical daily tool, and a possible open-source foundation for future developer-assistant plugins.
-2. Product Vision
-The long-term vision is a Git mentor that behaves like a careful senior engineer sitting beside the user inside the terminal. It should not just produce commands. It should explain why a problem exists, what Git is doing internally, what the safe options are, and what the user should expect before any action is taken.
-Explain Git issues in human language.
-Read the repository before answering.
-Support both local and cloud LLM providers.
-Warn before dangerous commands.
-Teach while solving the problem.
-Stay terminal-native so the workflow remains fast and familiar.
-3. Product Philosophy
-Terminal-first: the tool should work where Git already lives.
-Repository-aware: answers must reflect the current repo state, not generic advice.
-Provider-agnostic: the application should not care whether the model is local or remote.
-Context-limited: only relevant repository and documentation data should be sent to the model.
-Safety-first: destructive commands should be explained and optionally blocked or confirmed.
-Educational: every interaction should help the developer understand Git better.
-Open source: architecture should be modular enough for community contribution.
-4. Why This Is Different From a Generic AI Wrapper
-Most AI tools follow a simple path: user question -> LLM -> answer. That is useful, but shallow. Git Mentor AI is intended to work more like this:
-User / command / error
-        |
-        v
-Repository analyzer
-        |
-        v
-Context selector + doc retriever
-        |
-        v
-LLM provider (local or cloud)
-        |
-        v
-Explanation / simulation / safer action
-The important piece is the Git intelligence layer. The LLM is replaceable; the repository analysis, context selection, and safety logic are the valuable system design.
-5. Core User Experiences
-The tool should support a few main user interactions.
-gm doctor: inspect repository health and current Git state.
-gm why: explain why a push, pull, merge, or rebase failed or behaves strangely.
-gm explain <command>: describe what a Git command does before it is run.
-gm simulate <command>: show expected outcomes and risks without executing anything.
-gm run <command>: run a command only after warnings and confirmation, if needed.
-gm ask: open an interactive question mode in the terminal.
-gm learn <topic>: teach a Git concept in a focused, contextual way.
-6. Terminal-First Workflow
-The most important UX decision is to keep the tool inside the same terminal session where the developer is already working. The user should not need a browser, desktop application, or separate interface.
-Example flow for a failed push:
-$ git push
-! [rejected] feature/login -> feature/login (non-fast-forward)
-$ gm why
-Repository snapshot is collected automatically.
-Relevant Git docs are retrieved.
-The configured LLM explains the cause and the safest next steps.
-In practice, the tool can read the last Git error, inspect the current repository, and generate a response based on the actual state rather than requiring the user to paste a long prompt manually.
-7. Repository Snapshot Model
-The assistant should work on a structured repository snapshot instead of raw, unorganized text. This makes the system easier to test, easier to debug, and easier to reuse across providers.
-{
-  "repo_path": "/path/to/project",
-  "branch": "feature/login",
-  "remote": "origin",
-  "ahead": 0,
-  "behind": 3,
-  "working_tree_clean": false,
-  "modified_files": 5,
-  "untracked_files": 2,
-  "stash_count": 1,
-  "merge_in_progress": false,
-  "rebase_in_progress": false,
-  "last_git_error": "non-fast-forward",
-  "recent_commits": [...],
-  "conflicts": []
-}
-The snapshot can later be serialized as JSON, which makes it easy to pass into any provider with a consistent contract.
-8. Repository Analyzer
-This is the local engine that understands Git state. In the first version, Python should handle the analysis. The recommended libraries are GitPython and pygit2.
-GitPython is a practical, higher-level library for common Git repository tasks.
-pygit2 provides lower-level access through libgit2 for deeper control.
-The analyzer should detect branches, commits, remotes, tags, stash, merge state, rebase state, conflicts, and diffs.
-The analyzer should also identify whether the repository is clean, behind, ahead, detached, or in a special state.
-Later versions can inspect the .git directory directly for educational or advanced diagnostics.
-9. What the Repository Analyzer Should Learn to Read
-.git/HEAD and symbolic references.
-refs/heads, refs/remotes, refs/tags.
-Commit objects, tree objects, blob objects, and tags.
-The index (staging area).
-Reflog for recovery and history exploration.
-Packfiles at a later stage for advanced Git internals.
-Merge state, rebase state, and cherry-pick state.
-Ahead/behind relationships with remote branches.
-Working tree diff and staged diff.
-10. Context Selection Strategy
-One of the most important design choices is to avoid dumping the full repository into the LLM prompt. Instead, the assistant should inspect the user's question and gather only the information needed for that question.
-For push problems: branch, remote, ahead/behind, last fetch, error message, and current status.
-For merge problems: merge state, conflict files, recent history, and relevant diff.
-For rebase questions: current branch, upstream branch, commit graph shape, and rebase state.
-For cleanup commands: untracked files, modified files, stash, and risk level.
-For learning questions: documentation excerpts and examples, with minimal repository data if needed.
-This keeps prompts focused, cheaper, and more accurate. It also reduces hallucination because the model is given only the evidence required to answer.
-11. Documentation Retrieval (RAG)
-The second knowledge source is documentation. The assistant should retrieve relevant Git knowledge before calling the LLM so the response is grounded in reliable sources.
-Pro Git book.
-Official Git documentation.
-GitHub or GitLab documentation, when relevant.
-Team-specific or company-specific workflow docs.
-Personal notes, examples, or internal playbooks.
-A vector database such as ChromaDB or FAISS can store embeddings for these documents. When the user asks a question, the system should chunk, retrieve, and attach the relevant passages to the prompt.
-This is especially valuable for commands like rebase, reset, revert, force push, branch cleanup, merge conflict resolution, and remote synchronization.
-12. LLM Provider Layer
-The assistant should not depend on a single model. Instead, it should expose a provider interface so users can connect whichever LLM they have.
-Local providers: Ollama or another local model server.
-Cloud providers: OpenAI, Anthropic, Gemini, OpenRouter, or future services.
-The application should present the same prompt structure to each provider.
-Only the transport layer should change, not the product logic.
-This makes the project useful both for users with no GPU and for users who prefer fully local/private setups.
-13. Suggested Provider Configuration
-provider: ollama | openai | anthropic | gemini | openrouter
-model: the selected model name
-api_key: stored securely for cloud providers
-endpoint: for local or self-hosted providers
-temperature: optional tuning
-max_tokens: optional tuning
-system_prompt_profile: beginner, advanced, safety-focused, teaching mode
-A setup command such as `gm init` could ask the user which provider they want, then write a local config file.
-14. Safety Layer
-A major differentiator is command safety. The assistant should not blindly execute destructive commands.
-Detect dangerous or history-rewriting commands.
-Explain the risk before running the command.
-Prefer safer alternatives when available.
-Ask for confirmation before execution.
-Optionally require a second confirmation for highly risky commands.
-Examples of risky commands:
-git reset --hard
-git push --force
-git clean -fd
-git rebase
-git branch -D
-The safety layer should explain consequences such as remote history rewrite, data loss, deleted untracked files, or divergence between collaborators.
-15. Command Explanation Mode
-The assistant should be able to explain a command before execution. This is useful for learning and for making the terminal safer.
-$ gm explain "git rebase origin/main"
+Git Mentor (gitr) is a terminal-first developer tool that inspects live repository state, explains failed Git commands from a deterministic rule table, computes the exact blast radius of destructive commands before execution, protects risky commands with automatic expiring backups, and uses a pluggable LLM strictly as an optional plain-English narrator over verified facts.
 
-Step 1: Find the common ancestor.
-Step 2: Temporarily remove local commits.
-Step 3: Replay them on top of origin/main.
+Every core diagnostic, error-diagnosis, simulation, backup, and undo feature works 100% offline with zero API keys.
 
-Result: cleaner history.
-Risk: conflicts may occur if the same files changed.
-This mode should be teaching-oriented, not just answer-oriented. The output should tell the user what the command does, why it is used, and what could go wrong.
-16. Simulation Mode
-Simulation is one of the strongest ideas in the project. It lets the user ask what would happen without actually running a risky command.
-$ gm simulate "git push --force"
+2. Architectural Principle: Deterministic First, AI Second
+Git is a deterministic state machine. Given a repository state S and a command c, the files and commits that will be lost are computable facts, not matters of opinion. Asking an LLM to guess what `git reset --hard` or `git push --force` will destroy risks confident hallucinations on the exact commands that wipe out user work.
 
-Local branch: 15 commits
-Remote branch: 12 commits
+Git Mentor inverts the generic AI-wrapper pipeline:
 
-Expected result:
-- Remote history would be rewritten.
-- Three remote commits could disappear from the visible history.
-- Collaborators may need to recover their branches.
+  Failed git command / destructive command
+          |
+          v
+  Repository Analyzer (GitPython + Git plumbing)
+          |
+          v
+  Deterministic Engine (severity checks, 18 error rules, blast-radius simulator)
+          |                                   |
+          |                                   v
+          |                        TOCTOU fingerprint + expiring backup ref
+          v
+  Verified Structured Output (Rich terminal / stable --json / MCP tools)
+          |
+          v  (optional: --ai, `explain`, `ask`)
+  Field-Projected Context -> Pluggable LLM Narrator (local or cloud)
 
-Safer alternative: git push --force-with-lease
-This feature turns the tool into a decision support system, not just a chatbot.
-17. Ask / Why / Doctor Modes
-gm doctor: summarize repo state quickly.
-gm why: explain a current problem or error in context.
-gm ask: let the user ask arbitrary Git questions inside the terminal.
-gm learn <topic>: teach a concept in a focused way.
-These modes should be small, fast, and predictable. The user should be able to reach for one command depending on their intent, rather than memorizing a complicated interface.
-18. Proposed Folder Structure
-gitmentor/
-  cli/
-    commands.py
-    interactive.py
-  git/
-    analyzer.py
-    snapshot.py
-    repository.py
-  rag/
-    chunking.py
-    embeddings.py
-    retriever.py
-  llm/
-    provider.py
-    ollama.py
-    openai.py
-    anthropic.py
-    gemini.py
-    openrouter.py
-  safety/
-    policy.py
-    simulator.py
-  prompts/
-    explain.txt
-    why.txt
-    learn.txt
-  config/
-    settings.py
-  docs/
-  tests/
-  main.py
-The most important abstraction is the LLM provider interface. If that stays clean, the rest of the system can evolve without becoming tangled.
-19. Build Phases
-Phase
-Focus
-Output
-Phase 1
-Repository analyzer only
-gm doctor, repository snapshot, Git state reading
-Phase 2
-LLM provider abstraction
-local and cloud model support
-Phase 3
-RAG knowledge base
-documentation-grounded answers
-Phase 4
-Explain mode
-command explanations and learning
-Phase 5
-Simulation and safety
-risk previews and confirmations
-Phase 6
-Interactive terminal assistant
-gm REPL and conversational mode
-Phase 1 should be built without AI first. If the repository analyzer does not work on its own, the rest of the project will be unstable. Once the snapshot is correct, adding the model becomes much easier.
-20. What To Learn First
-If the project starts this week, the learning order should be practical and narrow.
-Python fundamentals: classes, dataclasses, pathlib, subprocess, argparse or Typer, virtual environments, packaging.
-Git internals: HEAD, refs, commits, trees, blobs, tags, index, reflog, packfiles.
-GitPython and pygit2: reading branches, commits, diffs, remotes, stash, and repository state.
-RAG basics: chunking, embeddings, retrieval, vector databases, and prompt assembly.
-LLM provider calls: Ollama and one cloud API, behind a shared interface.
-Testing and logging: unit tests for analyzers and snapshot generation, plus structured logs.
-Terminal UX: clear output, colored warnings, exit codes, and interactive confirmation prompts.
-21. Suggested First Week Plan
-Day 1: learn enough Python to build a CLI tool and read repository paths.
-Day 2: build a repository analyzer that prints branch, remotes, status, ahead/behind, and stash counts.
-Day 3: inspect a few real repositories and compare analyzer output with `git status`, `git branch`, and `git log`.
-Day 4: design the repository snapshot JSON schema.
-Day 5: add a stub LLM provider that accepts a prompt and returns a placeholder response.
-Day 6: connect the snapshot to a prompt builder.
-Day 7: make the first `gm doctor` command feel clean and usable.
-22. Existing Projects and Why Your Version Still Matters
-There are already terminal AI tools and research projects in the broader space. That does not invalidate this project. It only means the concept is credible.
-Many tools are generic terminal assistants.
-Some tools explain commands, but are not Git-specialized.
-Some tools can use shell context, but do not deeply model Git repository state.
-A Git-focused project can differentiate itself by being repository-aware, simulation-oriented, and educational.
-The best question is not whether anyone has ever built something adjacent. The better question is whether this project offers a narrower, more useful, and more teachable solution.
-23. Open Source Strategy
-Choose a permissive license such as MIT or Apache 2.0.
-Write a clear README once the architecture stabilizes.
-Include installation, configuration, and usage examples.
-Add a contribution guide and code of conduct.
-Keep providers modular so contributors can add new model backends.
-Document the repository snapshot format so plugins can integrate cleanly.
-Create issues and milestones for phase-based development.
-If the project is structured well, other developers can contribute to analyzers, providers, safety policies, docs, and plugins without touching the entire system.
-24. Long-Term Roadmap
-VS Code extension for inline Git explanations.
-Desktop app for users who want a graphical control surface.
-Plugin system for Docker, Kubernetes, CI/CD, shell, and GitHub Actions.
-Custom documentation profiles for teams and organizations.
-Repository risk scoring and pre-push checks.
-Learning mode with guided Git lessons.
-Command history analysis and team workflow suggestions.
-25. Risks and Design Constraints
-Prompt bloat if too much repository data is sent.
-Incorrect assumptions if the analyzer misses a state.
-Hallucinations if the model is not grounded in retrieved context.
-Overengineering if the project begins with too many features.
-Safety issues if destructive commands are not handled carefully.
-Provider lock-in if the application is not designed around interfaces.
-26. Recommended MVP
-The minimum useful version should be small, but real.
-A working CLI named gm.
-A repository analyzer that prints a reliable snapshot.
-A provider interface with at least one local and one cloud implementation stub.
-A context selector that maps Git problems to relevant state.
-A first RAG pipeline using a few Git documents.
-A basic explain mode.
-A safety warning for destructive commands.
-27. Final Product Definition
-Git Mentor AI is a terminal-first, open-source Git intelligence platform. It reads repository state, retrieves relevant Git knowledge, and uses a pluggable LLM backend to explain problems, teach concepts, simulate command effects, and guide safe execution. It should feel like a small but very intelligent Git expert living inside the terminal.
+3. Implemented CLI Commands
+- `gitr doctor` (alias `gitr doc`): Runs pluggable checks via `CheckRegistry` and reports a repository state (`Clean`, `Modified`, `Attention Needed`, `Blocked`) with 4-level severity counts (`critical`, `high`, `warning`, `info`). Normal uncommitted edits are `info` (never penalized).
+- `gitr init <bash|zsh>`: Outputs an opt-in shell hook wrapping `git`. On success, Python never runs. On non-zero exit, it atomically records `{command, exit_code, stderr, cwd, repo, timestamp}` to `$XDG_STATE_HOME/gitmentor/last_error.json`.
+- `gitr why [--json] [--ai]`: Loads the last captured failure for the current repository, matches it against 18 canonical Git error rules combined with live repo facts, and lists active repository issues.
+- `gitr simulate "<cmd>" [--json] [--ai]`: Computes exact lost files and orphaned/overwritten commits offline for 6 destructive command families (`reset --hard`, `clean -f[d][x]`, `push --force`/`--force-with-lease`, `branch -D`, `stash drop`/`clear`, `checkout -f`/`restore`/dirty `switch`), tagging each loss as `irreversible` or `recoverable_via_reflog`.
+- `gitr run "<cmd>" [--yes] [--json]`: Simulates blast radius, prompts for confirmation, re-verifies the SHA-256 state fingerprint (aborting with exit code 2 on TOCTOU drift), creates expiring backup refs, executes the command, and prints the exact recovery command.
+- `gitr undo [--list | --apply <id> | --prune]`: Lists backups with ages, restores exact pre-command HEAD, tracked edits, and untracked files, or prunes expired backups (default 7-day TTL).
+- `gitr explain "<cmd>" [--json]`: Teaches command behavior grounded in a field-projected view of the current repository (LLM narration if configured; deterministic offline fallback otherwise).
+- `gitr ask "<question>" [--json]`: Queries the configured LLM with field-projected repo facts and renders the response as Rich Markdown.
+- `gitr config`: Interactive or flag-based provider setup with automatic model discovery and live connection verification before saving.
+
+4. Git Plumbing & Zero-Mutation Internals
+- Simulation (`src/gitmentor/safety/simulator.py`): Uses read-only Git plumbing and native dry-runs (`git rev-parse`, `git rev-list`, `git diff --name-only`, `git diff --cached --name-only`, `git clean -n`, `git push --dry-run --porcelain`, `git ls-remote`, `git stash show --include-untracked`, `git write-tree` / `git ls-files --stage`, `git status --porcelain`).
+- Side-Channel Backups (`src/gitmentor/safety/backup.py`):
+  - `refs/gitr/backup/<ts>-<slug>`: Pre-command `HEAD`.
+  - `refs/gitr/backup-worktree/<id>`: Tracked/staged edits captured via non-destructive `git stash create` (never touches working tree or `git stash list`).
+  - `refs/gitr/backup-untracked/<id>`: Untracked files committed via a temporary `GIT_INDEX_FILE` (`git update-index --add` -> `git write-tree` -> `git commit-tree`) without modifying `.git/index`. Restored via `git ls-tree -r -z` and `git cat-file blob`.
+
+5. Context Projection & Supported LLM Providers
+- `src/gitmentor/ai/prompt.py` maps each intent (`why`, `explain`, `simulate`, `ask`) to only the relevant `RepositorySnapshot` fields and defensively strips `packfiles_and_storage` and `head_objects`.
+- Supported providers behind `BaseProvider` (`src/gitmentor/llm/base.py`): Ollama, LM Studio (local), Gemini, OpenAI, Anthropic, and OpenRouter.
+
+6. Read-Only Agent & MCP Adapter
+- `src/gitmentor/mcp/tools.py` exposes strictly read-only JSON wrappers (`gitr_doctor`, `gitr_why`, `gitr_simulate`) and `TOOL_DEFINITIONS` (`read_only: True`) matching the CLI `--json` contracts.
+
+7. Verification & Quality
+- 111 automated tests across 8 suites (`tests/`), including 14 real-Git golden-repo tests (`tests/test_safety_golden.py`) asserting the soundness invariant `predicted_loss >= actual_loss`, TOCTOU abort, and full `run` -> `undo` restoration.
+
+8. License
+MIT License — Copyright (c) 2026 Houssam Salek. See `LICENSE`.

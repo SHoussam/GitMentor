@@ -15,7 +15,7 @@ class CheckStatus(str, Enum):
 class Diagnostic:
     """Structured diagnostic representation for doctor, CLI, and AI prompt builder."""
     code: str
-    severity: str  # "error", "warning", "info"
+    severity: str  # one of "critical", "high", "warning", "info"
     message: str
     recommendation: Optional[str] = None
     next_step: Optional[str] = None
@@ -102,7 +102,7 @@ class RepositoryDetectedCheck(BaseDiagnosticCheck):
             )
         diagnostic = Diagnostic(
             code="INVALID_REPO",
-            severity="error",
+            severity="critical",
             message="Target directory is not a valid Git repository.",
             recommendation="Initialize a Git repository using 'git init' or clone one.",
             next_step="gitr explain git init",
@@ -160,7 +160,7 @@ class WorkingTreeCheck(BaseDiagnosticCheck):
         details = ", ".join(counts) or "uncommitted changes"
         diagnostic = Diagnostic(
             code="WORKING_TREE_DIRTY",
-            severity="warning",
+            severity="info",
             message=f"Working tree has {details}.",
             recommendation="Review changes with 'git diff' or commit your work.",
             next_step="gitr simulate git status",
@@ -183,7 +183,7 @@ class TrackingBranchCheck(BaseDiagnosticCheck):
         if snapshot.branch == "DETACHED":
             diagnostic = Diagnostic(
                 code="DETACHED_HEAD",
-                severity="warning",
+                severity="high",
                 message="HEAD is in a detached state.",
                 recommendation="Checkout a branch using 'git checkout <branch>' or create one with 'git switch -c <name>'.",
                 next_step="gitr why",
@@ -233,7 +233,7 @@ class MergeCheck(BaseDiagnosticCheck):
         if ops.get("merge_in_progress", False):
             diagnostic = Diagnostic(
                 code="MERGE_IN_PROGRESS",
-                severity="error",
+                severity="high",
                 message="A Git merge operation is currently in progress.",
                 recommendation="Complete the merge with 'git merge --continue' or abort with 'git merge --abort'.",
                 next_step="gitr why",
@@ -264,7 +264,7 @@ class RebaseCheck(BaseDiagnosticCheck):
         if ops.get("rebase_in_progress", False):
             diagnostic = Diagnostic(
                 code="REBASE_IN_PROGRESS",
-                severity="error",
+                severity="high",
                 message="A Git rebase operation is currently in progress.",
                 recommendation="Continue rebase with 'git rebase --continue' or abort with 'git rebase --abort'.",
                 next_step="gitr why",
@@ -297,7 +297,7 @@ class ConflictsCheck(BaseDiagnosticCheck):
         if conflicts:
             diagnostic = Diagnostic(
                 code="CONFLICTS_PRESENT",
-                severity="error",
+                severity="critical",
                 message=f"Repository has {len(conflicts)} unmerged conflict file(s).",
                 recommendation="Resolve conflict markers in affected files, then stage with 'git add'.",
                 next_step="gitr why",

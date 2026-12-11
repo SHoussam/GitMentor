@@ -44,20 +44,27 @@ def test_doctor_command_json():
     assert result.exit_code == 0
     assert "repo_path" in result.stdout
     assert "working_tree_clean" in result.stdout
-    assert "health_score" in result.stdout
+    assert "severity_counts" in result.stdout
+    assert "state" in result.stdout
     assert "diagnostics" in result.stdout
+    # Scalar health score model must be gone from the JSON contract
+    assert "health_score" not in result.stdout
+    assert "risk_level" not in result.stdout
 
 
 def test_doctor_command_human_report():
     result = runner.invoke(app, ["doctor"])
     assert result.exit_code == 0
-    assert "Health Report" in result.stdout or "Health Score" in result.stdout
+    assert "Diagnostic Report" in result.stdout or "State" in result.stdout
     assert "Repository Checks" in result.stdout
     assert "Working Tree" in result.stdout
 
 
 def test_snapshot_command():
-    result = runner.invoke(app, ["snapshot"])
+    # `snapshot` is defined on the low-level probe app (gitrp), not the public app.
+    from gitmentor.cli.Low_levelCommands import app as low_level_app
+
+    result = runner.invoke(low_level_app, ["snapshot"])
     assert result.exit_code == 0
     assert "repository" in result.stdout
     assert "changes" in result.stdout

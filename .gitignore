@@ -9,3 +9,7 @@ wheels/
 # Virtual environments
 .venv
 test_repo/
+
+# Agent prompts & internal task documentation
+prompt.md
+prompte/

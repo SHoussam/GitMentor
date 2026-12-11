@@ -9,12 +9,47 @@ from gitmentor.diagnostics.checks import (
     CheckRegistry,
 )
 
+# Severity taxonomy ordered from most to least severe.
+SEVERITY_LEVELS = ("critical", "high", "warning", "info")
+
+# Legacy / alternate severity spellings mapped onto the taxonomy.
+_SEVERITY_ALIASES = {
+    "critical": "critical",
+    "error": "critical",
+    "err": "critical",
+    "high": "high",
+    "warning": "warning",
+    "warn": "warning",
+    "info": "info",
+    "information": "info",
+}
+
+# Findings that block normal Git operations -> state "Blocked".
+BLOCKING_CODES = {
+    "INVALID_REPO",
+    "CONFLICTS_PRESENT",
+    "MERGE_IN_PROGRESS",
+    "REBASE_IN_PROGRESS",
+}
+
+# Findings that need attention but do not block -> state "Attention Needed".
+ATTENTION_CODES = {
+    "DETACHED_HEAD",
+    "MISSING_TRACKING_BRANCH",
+    "REMOTE_BEHIND",
+}
+
 
 @dataclass
 class DiagnosticReport:
-    """Comprehensive health and diagnostic evaluation of a Git repository."""
-    health_score: int
-    risk_level: str
+    """Severity-based diagnostic evaluation of a Git repository.
+
+    Replaces the old arbitrary 0-100 health score: ordinary mid-edit work
+    (modified/untracked files) is reported as informational findings and a
+    'Modified' state label, never as a health defect.
+    """
+    state: str  # "Clean" | "Modified" | "Attention Needed" | "Blocked"
+    severity_counts: Dict[str, int]  # keys: critical, high, warning, info
     checks: List[CheckResult]
     diagnostics: List[Diagnostic]
     recommendations: List[str]
@@ -24,8 +59,8 @@ class DiagnosticReport:
 
     def to_dict(self) -> Dict[str, Any]:
         return {
-            "health_score": self.health_score,
-            "risk_level": self.risk_level,
+            "state": self.state,
+            "severity_counts": dict(self.severity_counts),
             "checks": [c.to_dict() for c in self.checks],
             "diagnostics": [d.to_dict() for d in self.diagnostics],
             "recommendations": self.recommendations,
@@ -35,55 +70,44 @@ class DiagnosticReport:
         }
 
 
-def calculate_health_score(checks: List[CheckResult], snapshot: RepositorySnapshot) -> tuple[int, str]:
-    """Calculates repository health score (0-100) and risk level from diagnostic checks."""
-    score = 100
+def normalize_severity(severity: str) -> str:
+    """Maps a raw severity string onto the critical/high/warning/info taxonomy."""
+    return _SEVERITY_ALIASES.get((severity or "").strip().lower(), "warning")
 
-    ops = snapshot.operations_state or {}
-    conflicts = ops.get("conflicts", [])
-    merge_ip = ops.get("merge_in_progress", False)
-    rebase_ip = ops.get("rebase_in_progress", False)
-    is_detached = snapshot.branch == "DETACHED"
+
+def calculate_severity_counts(diagnostics: List[Diagnostic]) -> Dict[str, int]:
+    """Counts findings per severity level (critical, high, warning, info)."""
+    counts = {level: 0 for level in SEVERITY_LEVELS}
+    for diag in diagnostics:
+        counts[normalize_severity(diag.severity)] += 1
+    return counts
+
+
+def classify_state(
+    snapshot: RepositorySnapshot, diagnostics: List[Diagnostic]
+) -> str:
+    """Derives a deterministic repository state label from live facts.
+
+    Priority: Blocked > Attention Needed > Modified > Clean.
+    Dirty working trees from ordinary development classify as 'Modified',
+    not as a defect.
+    """
+    codes = {d.code for d in diagnostics}
+
+    if codes & BLOCKING_CODES:
+        return "Blocked"
+    if codes & ATTENTION_CODES:
+        return "Attention Needed"
 
     diffs = snapshot.diffs or {}
-    staged = diffs.get("staged_files", [])
-    unstaged = diffs.get("unstaged_modified_files", [])
-    untracked = diffs.get("untracked_files", [])
+    dirty = any(
+        diffs.get(key)
+        for key in ("staged_files", "unstaged_modified_files", "untracked_files")
+    )
+    if dirty or not snapshot.working_tree_clean:
+        return "Modified"
 
-    remote = snapshot.remote_relationship or {}
-    tracking = remote.get("tracking_branch")
-    behind = remote.get("behind", 0)
-
-    # Apply modular penalties
-    if conflicts:
-        score -= 40
-    if merge_ip:
-        score -= 25
-    if rebase_ip:
-        score -= 25
-    if is_detached:
-        score -= 15
-    if tracking and behind > 0:
-        score -= 10
-    if not tracking and not is_detached:
-        score -= 10
-    if staged or unstaged or untracked:
-        score -= 5
-
-    # Clamp bounds
-    score = max(0, min(100, score))
-
-    # Risk level classification
-    if score >= 90:
-        risk_level = "Low"
-    elif score >= 70:
-        risk_level = "Medium"
-    elif score >= 40:
-        risk_level = "High"
-    else:
-        risk_level = "Critical"
-
-    return score, risk_level
+    return "Clean"
 
 
 def run_diagnostics(snapshot: RepositorySnapshot) -> DiagnosticReport:
@@ -99,6 +123,7 @@ def run_diagnostics(snapshot: RepositorySnapshot) -> DiagnosticReport:
     passed_count = 0
     warn_count = 0
     fail_count = 0
+    info_count = 0
 
     for check in checks:
         result = check.run(snapshot)
@@ -107,7 +132,17 @@ def run_diagnostics(snapshot: RepositorySnapshot) -> DiagnosticReport:
         if result.status == CheckStatus.PASS:
             passed_count += 1
         elif result.status == CheckStatus.WARN:
-            warn_count += 1
+            # A WARN check backed by an informational diagnostic (e.g. an
+            # ordinary dirty working tree) is not counted as a warning.
+            diag_severity = (
+                normalize_severity(result.diagnostic.severity)
+                if result.diagnostic
+                else "warning"
+            )
+            if diag_severity == "info":
+                info_count += 1
+            else:
+                warn_count += 1
         elif result.status == CheckStatus.FAIL:
             fail_count += 1
 
@@ -118,8 +153,9 @@ def run_diagnostics(snapshot: RepositorySnapshot) -> DiagnosticReport:
             if result.diagnostic.next_step and result.diagnostic.next_step not in next_steps:
                 next_steps.append(result.diagnostic.next_step)
 
-    # Health score and risk level calculation
-    score, risk_level = calculate_health_score(check_results, snapshot)
+    # Severity counts and repository state label (no arbitrary 0-100 score)
+    severity_counts = calculate_severity_counts(diagnostics)
+    state = classify_state(snapshot, diagnostics)
 
     # Summary calculation
     total_checks = len(check_results)
@@ -131,14 +167,16 @@ def run_diagnostics(snapshot: RepositorySnapshot) -> DiagnosticReport:
             issues.append(f"{fail_count} failed")
         if warn_count > 0:
             issues.append(f"{warn_count} warning{'s' if warn_count > 1 else ''}")
+        if info_count > 0:
+            issues.append(f"{info_count} informational")
         issues_str = ", ".join(issues)
         summary_str = f"{passed_count}/{total_checks} checks passed ({issues_str})"
 
     elapsed_ms = (time.perf_counter() - start_time) * 1000.0
 
     return DiagnosticReport(
-        health_score=score,
-        risk_level=risk_level,
+        state=state,
+        severity_counts=severity_counts,
         checks=check_results,
         diagnostics=diagnostics,
         recommendations=recommendations,

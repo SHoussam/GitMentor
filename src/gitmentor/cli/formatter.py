@@ -41,29 +41,35 @@ def render_doctor_report(snapshot_dict: Dict[str, Any], report: Optional[Diagnos
         except Exception:
             report = None
 
-    score = report.health_score if report else 100
-    risk = report.risk_level if report else "Low"
+    state = report.state if report else "Unknown"
+    counts = report.severity_counts if report else {level: 0 for level in ("critical", "high", "warning", "info")}
 
-    # Color mapping for Health Score and Risk Level
-    if score >= 90:
-        score_color = "bold green"
-    elif score >= 70:
-        score_color = "bold yellow"
-    elif score >= 40:
-        score_color = "bold orange3"
-    else:
-        score_color = "bold red"
+    # Color mapping for repository state
+    state_colors = {
+        "Clean": "bold green",
+        "Modified": "bold blue",
+        "Attention Needed": "bold yellow",
+        "Blocked": "bold red",
+    }
+    state_color = state_colors.get(state, "bold white")
 
-    # 1. Header & Health Score Panel
+    severity_line = (
+        f"[bold red]{counts['critical']} critical[/bold red] · "
+        f"[bold orange3]{counts['high']} high[/bold orange3] · "
+        f"[bold yellow]{counts['warning']} warning[/bold yellow] · "
+        f"[bold cyan]{counts['info']} info[/bold cyan]"
+    )
+
+    # 1. Header & State Panel
     header_content = (
         f"[bold white]Repository  :[/bold white] [cyan]{repo_name}[/cyan] ({repo_path})\n"
         f"[bold white]Branch      :[/bold white] [cyan]{branch}[/cyan]\n"
-        f"[bold white]Health Score:[/bold white] [{score_color}]{score}/100[/{score_color}]\n"
-        f"[bold white]Risk Level  :[/bold white] [{score_color}]{risk}[/{score_color}]"
+        f"[bold white]State       :[/bold white] [{state_color}]{state}[/{state_color}]\n"
+        f"[bold white]Findings    :[/bold white] {severity_line}"
     )
 
     console.print()
-    console.print(Panel(header_content, title="[bold cyan]Git Mentor - Health Report[/bold cyan]", border_style="cyan", expand=False))
+    console.print(Panel(header_content, title="[bold cyan]Git Mentor - Diagnostic Report[/bold cyan]", border_style="cyan", expand=False))
 
     # 2. Diagnostic Checks Section
     console.print("\n[bold white]Repository Checks[/bold white]")
@@ -141,3 +147,72 @@ def render_doctor_report(snapshot_dict: Dict[str, Any], report: Optional[Diagnos
     # 6. Execution Time
     if report and report.execution_time_ms is not None:
         console.print(f"\n[dim]Analysis completed in {report.execution_time_ms:.0f} ms[/dim]\n")
+
+
+def render_simulation_report(report) -> None:
+    """Renders a deterministic SimulationReport to stdout using Rich."""
+    risk_colors = {
+        "safe": "bold green",
+        "low": "bold blue",
+        "medium": "bold yellow",
+        "high": "bold orange3",
+        "critical": "bold red",
+    }
+    risk_color = risk_colors.get(report.risk_level, "bold white")
+    short_fp = report.fingerprint.digest[:12]
+
+    header = (
+        f"[bold white]Command     :[/bold white] [cyan]{report.command}[/cyan]\n"
+        f"[bold white]Risk Level  :[/bold white] [{risk_color}]{report.risk_level.upper()}[/{risk_color}]\n"
+        f"[bold white]Destructive :[/bold white] {'Yes' if report.is_destructive else 'No'}\n"
+        f"[bold white]Fingerprint :[/bold white] [dim]{short_fp}[/dim] (HEAD: {report.fingerprint.head_oid[:8]})\n"
+        f"[bold white]Summary     :[/bold white] {report.summary}"
+    )
+
+    console.print()
+    console.print(
+        Panel(
+            header,
+            title="[bold cyan]Git Mentor - Blast-Radius Simulation[/bold cyan]",
+            border_style="red" if report.risk_level in ("critical", "high") else "cyan",
+            expand=False,
+        )
+    )
+
+    if report.predicted_losses:
+        console.print(
+            f"\n[bold white]Predicted Losses ({len(report.predicted_losses)})[/bold white] "
+            f"[dim]({report.irreversible_count} irreversible · "
+            f"{report.reflog_recoverable_count} recoverable via reflog)[/dim]"
+        )
+        for loss in report.predicted_losses:
+            tag = (
+                "[bold red]IRREVERSIBLE[/bold red]"
+                if loss.recovery == "irreversible"
+                else "[bold yellow]REFLOG[/bold yellow]"
+            )
+            detail = f" — {loss.detail}" if loss.detail else ""
+            console.print(f"  {tag} \\[{loss.kind}] [cyan]{loss.target}[/cyan]{detail}")
+    else:
+        console.print("\n[bold green]No data loss predicted.[/bold green]")
+
+    if report.affected_refs:
+        console.print("\n[bold white]Affected Refs[/bold white]")
+        for ref in report.affected_refs:
+            console.print(f"  [cyan]{ref}[/cyan]")
+
+    if report.warnings:
+        console.print("\n[bold yellow]Warnings[/bold yellow]")
+        for warn in report.warnings:
+            console.print(f"  [yellow]! {warn}[/yellow]")
+
+    if report.notes:
+        console.print("\n[bold white]Notes[/bold white]")
+        for note in report.notes:
+            console.print(f"  [dim]{note}[/dim]")
+
+    if report.safer_alternatives:
+        console.print("\n[bold white]Safer Alternatives[/bold white]")
+        for alt in report.safer_alternatives:
+            console.print(f"  [green]{alt}[/green]")
+    console.print()

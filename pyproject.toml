@@ -3,12 +3,13 @@ name = "gitmentor"
 version = "0.1.0"
 description = "Terminal-first open-source Git diagnostic tool"
 readme = "README.md"
-license = { text = "MIT" }
+license = { file = "LICENSE" }
 keywords = ["git", "cli", "developer-tools", "productivity", "repository"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Environment :: Console",
     "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
     "Topic :: Software Development :: Version Control :: Git",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.11",
@@ -17,7 +18,7 @@ classifiers = [
     "Programming Language :: Python :: 3.14",
 ]
 authors = [
-    { name = "houssam salek", email = "houssamsalek0707@gmail.com" }
+    { name = "Houssam Salek", email = "houssamsalek0707@gmail.com" }
 ]
 requires-python = ">=3.11"
 dependencies = [
