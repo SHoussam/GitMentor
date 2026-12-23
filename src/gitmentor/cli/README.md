@@ -7,7 +7,7 @@ Defines the user-facing `gitr` CLI, developer-only `gitrp` low-level commands, R
 | File | Responsibility |
 | :--- | :--- |
 | `commands.py` | Public Typer app (`gitr` / `gitmentor`): `doctor` (alias `doc`), `init`, `_record-failure` (hidden), `why`, `explain`, `simulate`, `run`, `undo`, `ask`, `config` |
-| `Low_levelCommands.py` | Developer-mode Typer app (`gitrp`): `snapshot`, `objects`, `remote`, `operations`, `reflog`, `packfiles`, `diffs` |
+| `low_level_commands.py` | Developer-mode Typer app (`gitrp`): `snapshot`, `objects`, `remote`, `operations`, `reflog`, `packfiles`, `diffs` |
 | `formatter.py` | Rich renderers for `doctor` (`render_doctor_report`) and `simulate` (`render_simulation_report`) |
 | `hooks.py` | Shell hook generator (`generate_hook`) and atomic failure recorder (`record_failure`, `load_last_error`) |
 

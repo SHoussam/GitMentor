@@ -62,7 +62,7 @@ def test_doctor_command_human_report():
 
 def test_snapshot_command():
     # `snapshot` is defined on the low-level probe app (gitrp), not the public app.
-    from gitmentor.cli.Low_levelCommands import app as low_level_app
+    from gitmentor.cli.low_level_commands import app as low_level_app
 
     result = runner.invoke(low_level_app, ["snapshot"])
     assert result.exit_code == 0

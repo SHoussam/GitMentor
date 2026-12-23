@@ -39,7 +39,7 @@ Repository = "https://github.com/SHoussam/GitMentor"
 [project.scripts]
 gitmentor = "gitmentor.cli.commands:app"
 gitr = "gitmentor.cli.commands:app"
-gitrp = "gitmentor.cli.Low_levelCommands:app"
+gitrp = "gitmentor.cli.low_level_commands:app"
 
 # ---------------------------------------------------------------------------
 # Dev dependencies (install with: uv sync --group dev)

@@ -12,7 +12,7 @@ def get_gitr_schema(target_path: str = ".") -> Dict[str, Any]:
     except git.exc.InvalidGitRepositoryError:
         return {"error": "Not a valid Git repository"}
 
-    # 1. Repository Info
+    # 1. Repository Info m
     git_version = "Unknown"
     try:
         git_version = repo.git.version().replace("git version ", "").strip()

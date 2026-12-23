@@ -7,7 +7,7 @@
 [![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
 [![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](LICENSE)
 [![Status](https://img.shields.io/badge/Status-Alpha-orange?style=for-the-badge)]()
-[![Tests](https://img.shields.io/badge/Tests-111%20Passing-success?style=for-the-badge)]()
+[![Tests](https://img.shields.io/badge/Tests-passing-brightgreen?style=for-the-badge&logo=pytest&logoColor=white)]()
 
 *Know exactly what a Git command will destroy before you run it.*
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import subprocess
+import warnings
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, Optional
@@ -17,6 +18,11 @@ from gitmentor.safety.backup import (
 from gitmentor.safety.models import SimulationReport
 from gitmentor.safety.parser import parse_git_command
 from gitmentor.safety.simulator import compute_state_fingerprint, simulate_command
+
+# Exit code used when a requested backup could not be created.
+BACKUP_FAILURE_EXIT_CODE = 3
+# Conventional exit code for a command killed by a timeout.
+TIMEOUT_EXIT_CODE = 124
 
 
 class TOCTOUError(RuntimeError):
@@ -51,6 +57,15 @@ class ExecutionResult:
         }
 
 
+def _textify(value: Optional[Any]) -> str:
+    """Coerce subprocess output (str | bytes | None) to str."""
+    if value is None:
+        return ""
+    if isinstance(value, bytes):
+        return value.decode("utf-8", errors="replace")
+    return str(value)
+
+
 def execute_safe_command(
     repo_path: str,
     command: str,
@@ -60,8 +75,17 @@ def execute_safe_command(
     auto_prune: bool = True,
     ttl_days: float = DEFAULT_BACKUP_TTL_DAYS,
     raise_on_toctou: bool = False,
+    timeout: Optional[float] = None,
 ) -> ExecutionResult:
-    """Verify state fingerprint (TOCTOU), create a backup ref, and execute the Git command."""
+    """Verify state fingerprint (TOCTOU), create a backup ref, and execute the Git command.
+
+    Safety invariants:
+
+    * A destructive command is **never** run when a requested backup could not
+      be created (``aborted_reason="backup_failed"``).
+    * ``timeout`` defaults to ``None`` (wait forever) so interactive commands
+      are not killed; pass a positive number of seconds to bound execution.
+    """
     repo = get_repo(repo_path)
     repo_root = str(Path(repo.working_dir).resolve())
 
@@ -93,21 +117,64 @@ def execute_safe_command(
     if auto_prune:
         try:
             prune_backups(repo_root, ttl_days=ttl_days)
-        except Exception:
-            pass
+        except Exception as exc:  # pragma: no cover - defensive
+            # Pruning is a housekeeping step; failing it must never block or
+            # silently swallow the real command execution.
+            warnings.warn(
+                f"Backup pruning failed (old backups were kept): {exc}",
+                RuntimeWarning,
+                stacklevel=2,
+            )
 
     backup: Optional[BackupRecord] = None
     recovery_command: Optional[str] = None
     if create_backup_ref and report.fingerprint.head_oid != "UNBORN":
-        backup = create_backup(repo_root, label=parsed.verb)
+        try:
+            backup = create_backup(repo_root, label=parsed.verb)
+        except Exception as exc:
+            # Never run a destructive command without its requested backup.
+            msg = (
+                "Backup creation failed; the command was NOT executed to avoid "
+                f"unrecoverable data loss. Reason: {exc}"
+            )
+            return ExecutionResult(
+                command=parsed.raw,
+                executed=False,
+                aborted_reason="backup_failed",
+                returncode=BACKUP_FAILURE_EXIT_CODE,
+                stdout="",
+                stderr=msg,
+                simulation=report,
+                backup=None,
+                recovery_command=None,
+            )
         recovery_command = f"gitr undo --apply {backup.backup_id}"
 
-    proc = subprocess.run(
-        parsed.argv,
-        cwd=repo_root,
-        capture_output=True,
-        text=True,
-    )
+    try:
+        proc = subprocess.run(
+            parsed.argv,
+            cwd=repo_root,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+        )
+    except subprocess.TimeoutExpired as exc:
+        # The command started and was killed: report it as executed, keep the
+        # partial output, and surface the timeout explicitly.
+        partial_out = _textify(exc.stdout)
+        partial_err = _textify(exc.stderr)
+        timeout_msg = f"\nCommand timed out after {timeout}s and was terminated."
+        return ExecutionResult(
+            command=parsed.raw,
+            executed=True,
+            aborted_reason=None,
+            returncode=TIMEOUT_EXIT_CODE,
+            stdout=partial_out,
+            stderr=(partial_err + timeout_msg).lstrip("\n"),
+            simulation=report,
+            backup=backup,
+            recovery_command=recovery_command,
+        )
 
     return ExecutionResult(
         command=parsed.raw,

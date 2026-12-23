@@ -336,7 +336,16 @@ def ask_command(
 def config_command(
     provider: Optional[str] = typer.Option(None, "--provider", "-p", help="AI Provider (e.g., ollama, openai, gemini, anthropic, openrouter)"),
     model: Optional[str] = typer.Option(None, "--model", "-m", help="Model name (e.g., llama3, gpt-4o, gemini-2.5-flash)"),
-    api_key: Optional[str] = typer.Option(None, "--api-key", "-k", help="API Key"),
+    api_key: Optional[str] = typer.Option(
+        None,
+        "--api-key",
+        "-k",
+        help=(
+            "API Key. WARNING: passing it here leaks the key into your shell "
+            "history and the process list — prefer `gitr config` (interactive "
+            "prompt) or the GITMENTOR_API_KEY environment variable."
+        ),
+    ),
     base_url: Optional[str] = typer.Option(None, "--base-url", "-b", help="Custom API Base URL"),
 ):
     """

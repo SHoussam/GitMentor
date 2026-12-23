@@ -13,3 +13,12 @@ test_repo/
 # Agent prompts & internal task documentation
 prompt.md
 prompte/
+
+# IDE / editor files
+.idea/
+
+# Local AI agent configuration
+.ai/
+
+# Extracted document text (regenerated artifact)
+doc_extracted.txt

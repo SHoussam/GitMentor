@@ -8,13 +8,13 @@ The deterministic core of GitMentor: parses destructive Git commands, computes e
 | :--- | :--- |
 | `models.py` | Dataclasses & enums: `RecoveryClass` (`irreversible` / `recoverable_via_reflog`), `RiskLevel`, `StateFingerprint`, `PredictedLoss`, `ParsedGitCommand`, `SimulationReport` |
 | `parser.py` | Tokenizes commands (`shlex.split`), strips global Git options, expands combined short flags (`-fdx`), separates `--` pathspecs, classifies the 6 destructive verb families |
-| `simulator.py` | Pure read-only `simulate_command()` and `compute_state_fingerprint()` |
+| `simulator/` | Package: pure read-only `simulate_command()` (dispatcher) and `compute_state_fingerprint()`, split into per-verb modules (`reset.py`, `clean.py`, `push.py`, `branch.py`, `stash.py`, `checkout.py`) with shared plumbing helpers in `common.py` — public names re-exported from `simulator/__init__.py` |
 | `backup.py` | Expiring backup ref management (`create_backup`, `list_backups`, `restore_backup`, `prune_backups`) |
 | `executor.py` | `execute_safe_command()` with TOCTOU fingerprint check (`TOCTOUError`, exit code 2) |
 
 ## Git Plumbing & Dry-Run Commands Used
 
-### Read-Only Simulation & Fingerprinting (`simulator.py`)
+### Read-Only Simulation & Fingerprinting (`simulator/`)
 
 | Command | Role |
 | :--- | :--- |
